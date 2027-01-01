@@ -122,7 +122,6 @@ internal fun CloudpilotApp(viewModel: AppViewModel) {
         Destination.About ->
             AboutScreen(
                 onBack = { pop() },
-                onOpenSettings = { push(Destination.Settings) },
                 onOpenLicenses = { push(Destination.Licenses) })
 
         Destination.Licenses -> LicensesScreen(onBack = { pop() })

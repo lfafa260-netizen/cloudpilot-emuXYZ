@@ -21,11 +21,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.MonitorSmartphone
+import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,7 +39,7 @@ import net.cloudpilotemu.android.BuildConfig
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun AboutScreen(onBack: () -> Unit, onOpenLicenses: () -> Unit = {}) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -67,7 +68,7 @@ fun AboutScreen(onBack: () -> Unit) {
                             .background(MaterialTheme.colorScheme.primary),
                         contentAlignment = Alignment.Center) {
                         Icon(
-                            androidx.compose.material.icons.Icons.Filled.MonitorSmartphone,
+                            androidx.compose.material.icons.Icons.Filled.Smartphone,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(38.dp))
@@ -147,7 +148,11 @@ fun AboutScreen(onBack: () -> Unit) {
                     "from your own device.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(12.dp))
+            TextButton(onClick = onOpenLicenses) {
+                Text("Third-party open-source licenses")
+            }
+            Spacer(Modifier.height(12.dp))
             Text(
                 "Made with care for classic handhelds. by Sawyer",
                 style = MaterialTheme.typography.bodySmall,

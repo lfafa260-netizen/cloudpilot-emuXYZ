@@ -252,7 +252,7 @@ fun EmulationScreen(
                         leadingIcon = { Icon(Icons.Filled.FolderOpen, contentDescription = null) },
                         onClick = {
                             menuExpanded = false
-                            openDocLauncher.launch("savestate")
+                            openDocLauncher.launch?.invoke("savestate")
                         })
                     DropdownMenuItem(
                         text = { Text("Export memory image") },

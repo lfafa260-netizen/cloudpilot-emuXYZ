@@ -605,8 +605,6 @@ private fun CardEntryRow(
             }
         }
     }
-    // Keep referenced icons warm for tree-shaking friendliness.
-    @Suppress("UNUSED_EXPRESSION")
 }
 
 @Composable
