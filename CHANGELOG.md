@@ -1,3 +1,18 @@
+# Version 2.4.2 (Android-native fork)
+
+- Fix: Palm OS 1-4 (.rom) sessions often failed to boot because the
+  create-session wizard offered every Dragonball device and preselected
+  the Palm m515, but older ROMs only run on specific hardware. The
+  wizard now lists only devices the native core accepts for the ROM
+  (EmDevice::SupportsROM, as upstream does), incompatible sessions
+  explain the problem on screen, and existing sessions can be rescued
+  with the new "Change device" session-menu entry. Also fixes the
+  Palm i705 device id casing.
+- Emulation screen: remove the duplicated bottom action bar (Install,
+  Backup, Card and Reset already live in the top menu), enlarge the
+  hardware buttons, and arrange the 5-way navigator as a proper cross
+  flanked by the app buttons.
+
 # Version 2.4.1 (Android-native fork)
 
 - Fix: the device selector in the New session dialog could not be

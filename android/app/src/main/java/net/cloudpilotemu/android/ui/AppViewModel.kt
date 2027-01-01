@@ -18,6 +18,7 @@ import net.cloudpilotemu.android.NativeBridge
 import net.cloudpilotemu.android.engine.EmulatorController
 import net.cloudpilotemu.android.model.DEVICES
 import net.cloudpilotemu.android.model.Device
+import net.cloudpilotemu.android.model.EngineType
 import net.cloudpilotemu.android.model.REPALM_ID
 import net.cloudpilotemu.android.model.SessionMeta
 import net.cloudpilotemu.android.model.SessionStore
@@ -320,7 +321,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val engine: net.cloudpilotemu.android.model.EngineType?,
         val cloudpilotInfo: Array<String>?,
         val uarmInfo: Array<String>?,
-        val supportsDefaultDevice: Boolean
+        val supportsDefaultDevice: Boolean,
+        /** Dragonball device ids whose native SupportsROM check passes. */
+        val supportedDeviceIds: List<String> = emptyList()
     ) {
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
@@ -328,7 +331,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             return valid == other.valid && engine == other.engine &&
                 cloudpilotInfo.contentEquals(other.cloudpilotInfo) &&
                 uarmInfo.contentEquals(other.uarmInfo) &&
-                supportsDefaultDevice == other.supportsDefaultDevice
+                supportsDefaultDevice == other.supportsDefaultDevice &&
+                supportedDeviceIds == other.supportedDeviceIds
         }
 
         override fun hashCode(): Int {
@@ -337,6 +341,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             result = 31 * result + (cloudpilotInfo?.contentHashCode() ?: 0)
             result = 31 * result + (uarmInfo?.contentHashCode() ?: 0)
             result = 31 * result + (supportsDefaultDevice.hashCode())
+            result = 31 * result + supportedDeviceIds.hashCode()
             return result
         }
     }
@@ -348,6 +353,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             if (cpValid) {
                 runCatching { bridge.nativeCpRomSupports(data, "PalmM515") }.getOrDefault(false)
             } else false
+
+        // Ask the native core which Dragonball devices can actually run
+        // this ROM (EmDevice::SupportsROM). Offering incompatible
+        // devices leads to sessions that fail to boot, which is exactly
+        // what the upstream web wizard avoids by filtering the same way.
+        val supportedDeviceIds =
+            if (cpValid) {
+                DEVICES.filter { it.engine == net.cloudpilotemu.android.model.EngineType.CLOUDPILOT }
+                    .filter { device ->
+                        runCatching { bridge.nativeCpRomSupports(data, device.id) }.getOrDefault(false)
+                    }
+                    .map { it.id }
+            } else {
+                emptyList()
+            }
 
         val uaInfo = runCatching { bridge.nativeUaRomInfo5(data) }.getOrNull()
         val uaValid = uaInfo != null && uaInfo.size >= 6 && uaInfo[0] == "1"
@@ -363,12 +383,31 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 },
             cloudpilotInfo = cpInfo,
             uarmInfo = uaInfo,
-            supportsDefaultDevice = supports)
+            supportsDefaultDevice = supports,
+            supportedDeviceIds = supportedDeviceIds)
     }
 
     fun devicesForRom(inspection: RomInspection): List<Device> {
         val engine = inspection.engine ?: return emptyList()
-        return DEVICES.filter { it.engine == engine }
+        return when (engine) {
+            EngineType.CLOUDPILOT -> {
+                val compatible =
+                    DEVICES.filter {
+                        it.engine == EngineType.CLOUDPILOT && it.id in inspection.supportedDeviceIds
+                    }
+                // A valid Dragonball ROM always supports at least one
+                // device upstream; fall back to the full list only if
+                // the native check unexpectedly produced nothing.
+                compatible.ifEmpty { DEVICES.filter { it.engine == EngineType.CLOUDPILOT } }
+            }
+            EngineType.UARM -> DEVICES.filter { it.engine == EngineType.UARM }
+        }
+    }
+
+    /** Switches a session to a different device profile (same ROM). */
+    fun changeSessionDevice(meta: SessionMeta, deviceId: String) {
+        meta.deviceId = deviceId
+        updateSession(meta)
     }
 
     fun newSessionId(): String = UUID.randomUUID().toString()

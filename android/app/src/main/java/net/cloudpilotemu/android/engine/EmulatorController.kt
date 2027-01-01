@@ -222,13 +222,30 @@ class EmulatorController(
             return
         }
 
+        var failure: String? = null
         val ok = lock.withLock {
             sessionId = meta.id
             currentMeta = meta
             currentDevice = device
             try {
                 when (device.engine) {
-                    EngineType.CLOUDPILOT -> launchCloudpilot(meta, device, rom)
+                    EngineType.CLOUDPILOT -> {
+                        // Older Palm OS ROMs only run on specific devices
+                        // (EmDevice::SupportsROM). Surface that precisely
+                        // instead of a generic startup failure.
+                        val supported =
+                            runCatching { bridge.nativeCpRomSupports(rom, device.id) }
+                                .getOrDefault(false)
+                        if (!supported) {
+                            failure =
+                                "This ROM is not compatible with the ${device.name}. " +
+                                    "In the Sessions tab, open this session's menu and choose \"Change device\" " +
+                                    "to pick a device that supports this ROM."
+                            false
+                        } else {
+                            launchCloudpilot(meta, device, rom)
+                        }
+                    }
                     EngineType.UARM -> launchUarm(meta, device, rom)
                 }
             } catch (e: Exception) {
@@ -238,7 +255,7 @@ class EmulatorController(
         }
 
         if (!ok) {
-            _error.value = "Failed to start session \"${meta.name}\"."
+            _error.value = failure ?: "Failed to start session \"${meta.name}\"."
             _state.value = State.FAILED
             sessionId = null
             currentMeta = null

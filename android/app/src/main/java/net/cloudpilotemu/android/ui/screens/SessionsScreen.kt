@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -81,6 +82,7 @@ fun SessionsScreen(
     var createVisible by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<SessionMeta?>(null) }
     var deleteTarget by remember { mutableStateOf<SessionMeta?>(null) }
+    var changeDeviceTarget by remember { mutableStateOf<SessionMeta?>(null) }
 
     Scaffold(
         topBar = {
@@ -151,6 +153,7 @@ fun SessionsScreen(
                                 onOpenEmulation(meta)
                             },
                             onRename = { renameTarget = meta },
+                            onChangeDevice = { changeDeviceTarget = meta },
                             onDelete = { deleteTarget = meta })
                     }
                 }
@@ -195,6 +198,14 @@ fun SessionsScreen(
             })
     }
 
+    changeDeviceTarget?.let { meta ->
+        ChangeDeviceDialog(
+            viewModel = viewModel,
+            meta = meta,
+            onDismiss = { changeDeviceTarget = null },
+            onDone = { changeDeviceTarget = null })
+    }
+
     deleteTarget?.let { meta ->
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
@@ -221,6 +232,7 @@ private fun SessionCard(
     meta: SessionMeta,
     onOpen: () -> Unit,
     onRename: () -> Unit,
+    onChangeDevice: () -> Unit,
     onDelete: () -> Unit
 ) {
     val device = effectiveDevice(meta)
@@ -270,6 +282,13 @@ private fun SessionCard(
                     onClick = {
                         menuExpanded = false
                         onRename()
+                    })
+                DropdownMenuItem(
+                    text = { Text("Change device") },
+                    leadingIcon = { Icon(Icons.Filled.Smartphone, contentDescription = null) },
+                    onClick = {
+                        menuExpanded = false
+                        onChangeDevice()
                     })
                 DropdownMenuItem(
                     text = { Text("Delete") },
@@ -399,6 +418,10 @@ private fun CreateSessionDialog(
                             modifier = Modifier.fillMaxWidth())
                         Spacer(Modifier.height(12.dp))
                         Text("Device", style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            "Only devices that can run this ROM are shown.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(4.dp))
                         LazyColumn(
                             state = deviceListState,
@@ -462,6 +485,122 @@ private fun CreateSessionDialog(
                     viewModel.createSession(meta, rom)
                     onCreated(meta)
                 }) { Text("Create") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+}
+
+
+ /**
+ * Lets the user move an existing session to a different device profile
+ * that supports its ROM (older ROMs only boot on specific hardware).
+ */
+@Composable
+private fun ChangeDeviceDialog(
+    viewModel: AppViewModel,
+    meta: SessionMeta,
+    onDismiss: () -> Unit,
+    onDone: () -> Unit
+) {
+    var devices by remember(meta.id) { mutableStateOf<List<net.cloudpilotemu.android.model.Device>?>(null) }
+    var selectedDeviceId by remember(meta.id) { mutableStateOf<String?>(null) }
+    var errorText by remember(meta.id) { mutableStateOf<String?>(null) }
+    val deviceListState = rememberLazyListState()
+
+    LaunchedEffect(meta.id) {
+        val rom =
+            withContext(Dispatchers.IO) {
+                viewModel.sessionStore.readFile(viewModel.sessionStore.romFile(meta.id))
+            }
+        if (rom == null) {
+            errorText = "The ROM image of this session is missing."
+            devices = emptyList()
+            return@LaunchedEffect
+        }
+        val inspection = withContext(Dispatchers.Default) { viewModel.inspectRom(rom) }
+        if (!inspection.valid) {
+            errorText = "The ROM image of this session could not be read."
+            devices = emptyList()
+            return@LaunchedEffect
+        }
+        val compatible = viewModel.devicesForRom(inspection)
+        devices = compatible
+        selectedDeviceId =
+            compatible.firstOrNull { it.id == meta.deviceId }?.id ?: compatible.firstOrNull()?.id
+        val idx = compatible.indexOfFirst { it.id == selectedDeviceId }
+        if (idx > 0) deviceListState.scrollToItem(idx)
+    }
+
+    val deviceList = devices
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Change device") },
+        text = {
+            Column(Modifier.fillMaxWidth()) {
+                Text(
+                    "\"${meta.name}\" currently runs as ${effectiveDevice(meta).name}. " +
+                        "Pick a device that supports this session's ROM:",
+                    style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(12.dp))
+                when {
+                    errorText != null ->
+                        Text(
+                            errorText!!,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error)
+                    deviceList == null ->
+                        Text(
+                            "Checking which devices support this ROM\u2026",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    deviceList.isEmpty() ->
+                        Text(
+                            "No device supports this ROM.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error)
+                    else -> {
+                        LazyColumn(
+                            state = deviceListState,
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)) {
+                            items(deviceList, key = { it.id }) { device ->
+                                Row(
+                                    Modifier.fillMaxWidth()
+                                        .clickable { selectedDeviceId = device.id }
+                                        .padding(vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    androidx.compose.material3.RadioButton(
+                                        selected = selectedDeviceId == device.id,
+                                        onClick = { selectedDeviceId = device.id })
+                                    Column {
+                                        Text(device.name, style = MaterialTheme.typography.bodyMedium)
+                                        Text(
+                                            "${device.width}x${device.height}" +
+                                                if (device.engine ==
+                                                    net.cloudpilotemu.android.model.EngineType.UARM)
+                                                    " · Palm OS 5" else " · Palm OS 1-4",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "The session memory is kept. If Palm OS misbehaves after switching device " +
+                                "families, use \"Reset: hard\" from the emulation menu.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = selectedDeviceId != null,
+                onClick = {
+                    val target = selectedDeviceId ?: return@TextButton
+                    viewModel.changeSessionDevice(meta, target)
+                    onDone()
+                }) { Text("Change device") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
 }

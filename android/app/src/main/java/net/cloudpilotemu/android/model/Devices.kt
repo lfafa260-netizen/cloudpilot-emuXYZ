@@ -287,7 +287,7 @@ val DEVICES: List<Device> =
             slot = SlotType.SDCARD,
             cpuMHz = 33),
         Device(
-            id = "Palmi705",
+            id = "PalmI705",
             name = "Palm i705",
             engine = EngineType.CLOUDPILOT,
             width = 160,

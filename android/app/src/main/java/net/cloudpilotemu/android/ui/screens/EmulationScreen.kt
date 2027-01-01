@@ -91,6 +91,7 @@ import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SdCard
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -316,6 +317,28 @@ fun EmulationScreen(
         Box(
             Modifier.fillMaxWidth().weight(1f).background(MaterialTheme.colorScheme.background),
             contentAlignment = Alignment.Center) {
+            val startError = error
+            if (startError != null) {
+                Card(
+                    Modifier.padding(horizontal = 24.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                    Column(
+                        Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            Icons.Filled.Warning,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(40.dp))
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            startError,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer)
+                    }
+                }
+            } else
             DisplaySurface(
                 viewModel = viewModel,
                 meta = meta,
@@ -343,29 +366,6 @@ fun EmulationScreen(
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
-        error?.let { err ->
-            Text(
-                err,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-        }
-
-        EmulationActionBar(
-            onInstall = { filePickerPretty.open() },
-            onBackup = {
-                scope.launch {
-                    val archive = controller.backup(includeRom = false)
-                    if (archive != null) {
-                        createDocLauncher.create("cloudpilot-backup.zip", archive)
-                    } else {
-                        viewModel.showMessage("Backup failed.")
-                    }
-                }
-            },
-            onOpenCards = onOpenCards,
-            onReset = { type -> scope.launch { controller.reset(type) } })
-
         if (showKeyboard) {
             OnScreenKeyboard(controller = controller)
         }
@@ -433,12 +433,12 @@ private fun DisplaySurface(
     // The guest bitmap may be larger than the logical resolution on
     // hi-dpi devices; it is scaled into the screen rect when drawn.
     Card(
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF15171F)),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(12.dp)) {
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -699,50 +699,84 @@ private fun HardButtonRow(
     onButtonUp: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier.height(54.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        HardIconButton(
-            Icons.Filled.Phone, PalmButtons.PHONE, "Phone book",
-            onButtonDown, onButtonUp, Modifier.weight(1f))
-        HardIconButton(
-            Icons.Filled.DateRange, PalmButtons.CAL, "Calendar",
-            onButtonDown, onButtonUp, Modifier.weight(1f))
-        if (hasDPad) {
-            Row(
-                Modifier.weight(2.6f),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                HardIconButton(
-                    Icons.Filled.KeyboardArrowLeft, PalmButtons.ROCKER_LEFT, "Left",
-                    onButtonDown, onButtonUp, Modifier.weight(1f))
-                HardIconButton(
-                    Icons.Filled.KeyboardArrowUp, PalmButtons.UP, "Up",
-                    onButtonDown, onButtonUp, Modifier.weight(1f))
-                HardIconButton(
-                    Icons.Filled.FiberManualRecord, PalmButtons.ROCKER_ENTER, "Select",
-                    onButtonDown, onButtonUp, Modifier.weight(1f), iconSize = 18.dp)
-                HardIconButton(
-                    Icons.Filled.KeyboardArrowDown, PalmButtons.DOWN, "Down",
-                    onButtonDown, onButtonUp, Modifier.weight(1f))
-                HardIconButton(
-                    Icons.Filled.KeyboardArrowRight, PalmButtons.ROCKER_RIGHT, "Right",
-                    onButtonDown, onButtonUp, Modifier.weight(1f))
-            }
-        } else {
+    if (!hasDPad) {
+        // Classic devices: Address book, Date book, Power (center),
+        // To Do and Memo pad - the order printed on the hardware.
+        Row(
+            modifier.height(68.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HardIconButton(
+                Icons.Filled.Phone, PalmButtons.PHONE, "Phone book",
+                onButtonDown, onButtonUp, Modifier.weight(1f).height(68.dp), iconSize = 30.dp)
+            HardIconButton(
+                Icons.Filled.DateRange, PalmButtons.CAL, "Calendar",
+                onButtonDown, onButtonUp, Modifier.weight(1f).height(68.dp), iconSize = 30.dp)
             HardIconButton(
                 Icons.Filled.PowerSettingsNew, PalmButtons.POWER, "Power",
-                onButtonDown, onButtonUp, Modifier.weight(1f))
+                onButtonDown, onButtonUp, Modifier.weight(1f).height(68.dp), iconSize = 30.dp)
+            HardIconButton(
+                Icons.Filled.Assignment, PalmButtons.TODO, "To do",
+                onButtonDown, onButtonUp, Modifier.weight(1f).height(68.dp), iconSize = 30.dp)
+            HardIconButton(
+                Icons.Filled.Edit, PalmButtons.NOTES, "Notes",
+                onButtonDown, onButtonUp, Modifier.weight(1f).height(68.dp), iconSize = 30.dp)
         }
+    } else {
+        // 5-way devices: the app buttons flank a proper cross-shaped
+        // navigator (up / left / select / right / down), like the
+        // physical rocker on Tungsten-class hardware.
+        Row(
+            modifier.height(132.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HardIconButton(
+                Icons.Filled.Phone, PalmButtons.PHONE, "Phone book",
+                onButtonDown, onButtonUp, Modifier.weight(1f).height(132.dp), iconSize = 28.dp)
+            HardIconButton(
+                Icons.Filled.DateRange, PalmButtons.CAL, "Calendar",
+                onButtonDown, onButtonUp, Modifier.weight(1f).height(132.dp), iconSize = 28.dp)
+            DPadCross(onButtonDown, onButtonUp, Modifier.size(132.dp))
+            HardIconButton(
+                Icons.Filled.Assignment, PalmButtons.TODO, "To do",
+                onButtonDown, onButtonUp, Modifier.weight(1f).height(132.dp), iconSize = 28.dp)
+            HardIconButton(
+                Icons.Filled.Edit, PalmButtons.NOTES, "Notes",
+                onButtonDown, onButtonUp, Modifier.weight(1f).height(132.dp), iconSize = 28.dp)
+        }
+    }
+}
+
+/** The 5-way navigator as a cross: Up on top, Down at the bottom. */
+@Composable
+private fun DPadCross(
+    onButtonDown: (Int) -> Unit,
+    onButtonUp: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(modifier) {
         HardIconButton(
-            Icons.Filled.Assignment, PalmButtons.TODO, "To do",
-            onButtonDown, onButtonUp, Modifier.weight(1f))
+            Icons.Filled.KeyboardArrowUp, PalmButtons.UP, "Up",
+            onButtonDown, onButtonUp, Modifier.align(Alignment.TopCenter).size(44.dp),
+            iconSize = 28.dp)
         HardIconButton(
-            Icons.Filled.Edit, PalmButtons.NOTES, "Notes",
-            onButtonDown, onButtonUp, Modifier.weight(1f))
+            Icons.Filled.KeyboardArrowLeft, PalmButtons.ROCKER_LEFT, "Left",
+            onButtonDown, onButtonUp, Modifier.align(Alignment.CenterStart).size(44.dp),
+            iconSize = 28.dp)
+        HardIconButton(
+            Icons.Filled.FiberManualRecord, PalmButtons.ROCKER_ENTER, "Select",
+            onButtonDown, onButtonUp, Modifier.align(Alignment.Center).size(44.dp),
+            iconSize = 16.dp)
+        HardIconButton(
+            Icons.Filled.KeyboardArrowRight, PalmButtons.ROCKER_RIGHT, "Right",
+            onButtonDown, onButtonUp, Modifier.align(Alignment.CenterEnd).size(44.dp),
+            iconSize = 28.dp)
+        HardIconButton(
+            Icons.Filled.KeyboardArrowDown, PalmButtons.DOWN, "Down",
+            onButtonDown, onButtonUp, Modifier.align(Alignment.BottomCenter).size(44.dp),
+            iconSize = 28.dp)
     }
 }
 
@@ -754,12 +788,11 @@ private fun HardIconButton(
     onButtonDown: (Int) -> Unit,
     onButtonUp: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    iconSize: androidx.compose.ui.unit.Dp = 26.dp
+    iconSize: androidx.compose.ui.unit.Dp = 30.dp
 ) {
     var pressed by remember(button) { mutableStateOf(false) }
     Box(
         modifier
-            .height(54.dp)
             .clip(CircleShape)
             .background(if (pressed) Color(0xFF3A4160) else Color.Transparent)
             .pointerInput(button) {
@@ -779,70 +812,6 @@ private fun HardIconButton(
             contentDescription = description,
             tint = Color(0xFFDCE4FF),
             modifier = Modifier.size(iconSize))
-    }
-}
-
-/** Quick actions pinned under the device: install, backup, card, reset. */
-@Composable
-private fun EmulationActionBar(
-    onInstall: () -> Unit,
-    onBackup: () -> Unit,
-    onOpenCards: () -> Unit,
-    onReset: (Int) -> Unit
-) {
-    var resetMenuExpanded by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth()) {
-        HorizontalDivider()
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ActionBarItem(icon = Icons.Filled.Download, label = "Install", onClick = onInstall)
-            ActionBarItem(icon = Icons.Filled.Archive, label = "Backup", onClick = onBackup)
-            ActionBarItem(icon = Icons.Filled.SdCard, label = "Card", onClick = onOpenCards)
-            Box {
-                ActionBarItem(
-                    icon = Icons.Filled.Refresh,
-                    label = "Reset",
-                    onClick = { resetMenuExpanded = true })
-                DropdownMenu(
-                    expanded = resetMenuExpanded,
-                    onDismissRequest = { resetMenuExpanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Soft reset") },
-                        onClick = {
-                            resetMenuExpanded = false
-                            onReset(EmulatorController.RESET_SOFT)
-                        })
-                    DropdownMenuItem(
-                        text = { Text("Reset without extensions") },
-                        onClick = {
-                            resetMenuExpanded = false
-                            onReset(EmulatorController.RESET_NO_EXTENSIONS)
-                        })
-                    DropdownMenuItem(
-                        text = { Text("Hard reset") },
-                        onClick = {
-                            resetMenuExpanded = false
-                            onReset(EmulatorController.RESET_HARD)
-                        })
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ActionBarItem(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(76.dp)
-    ) {
-        IconButton(onClick = onClick, modifier = Modifier.size(52.dp)) {
-            Icon(icon, contentDescription = label, modifier = Modifier.size(26.dp))
-        }
-        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
 }
 
