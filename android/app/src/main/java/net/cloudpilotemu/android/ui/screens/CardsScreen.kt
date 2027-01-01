@@ -19,7 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
@@ -271,6 +271,7 @@ fun CardsScreen(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                     titleContentColor = MaterialTheme.colorScheme.onSurface))
+        }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
             if (busy) {
@@ -607,7 +608,7 @@ private fun CardEntryRow(
     }
     // Keep referenced icons warm for tree-shaking friendliness.
     @Suppress("UNUSED_EXPRESSION")
-    val unused: List<ImageVector> = listOf(Icons.AutoMirrored.Filled.List)
+    val unused: List<ImageVector> = listOf(Icons.Filled.List)
 }
 
 @Composable
