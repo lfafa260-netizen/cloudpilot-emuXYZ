@@ -1,3 +1,22 @@
+# Version 2.4.0 (Android-native fork)
+
+This fork turns CloudpilotEmu into a fully native Android application
+(Kotlin + Jetpack Compose over the original C++ cores via the NDK — no
+WebView). Highlights of this release:
+
+- New emulation screen: device bezel with tap/drag pen input, Graffiti
+  silkscreen, material-icon hardware buttons, pause and power overlays,
+  and a quick-action bar (install, backup, memory card, reset).
+- 17 color theme presets (including Sakura Pink, Bubblegum, and Rosewood)
+  with light/dark variants, plus a wallpaper-based "Dynamic You" preset.
+- Save/load savestates and export memory/ROM images from the emulation
+  menu.
+- Super-minimalist launcher icon.
+- New About screen with project credits.
+
+Earlier versions below are from the original upstream project, on whose
+work this fork proudly stands.
+
 # Version 2.3.1
 
 - Fix squashed button skin on some versions of FIrefox.

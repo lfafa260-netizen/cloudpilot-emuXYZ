@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    CloudpilotEmu launcher glyph (super minimalist): a single rounded
+    device frame with the screen knocked out, plus one pill button.
+    Two shapes, nothing else.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- device frame with screen window (evenOdd hole) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M44,24 H64 Q70,24 70,30 V78 Q70,84 64,84 H44 Q38,84 38,78 V30 Q38,24 44,24 Z M47,30 H61 Q65,30 65,34 V58 Q65,62 61,62 H47 Q43,62 43,58 V34 Q43,30 47,30 Z" />
+    <!-- home button pill -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51,70 H57 Q59,70 59,72 Q59,74 57,74 H51 Q49,74 49,72 Q49,70 51,70 Z" />
+</vector>
