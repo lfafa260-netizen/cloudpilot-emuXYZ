@@ -554,8 +554,8 @@ private fun HardButton(
                 detectTapGestures(
                     onPress = {
                         onButtonDown(button)
-                        val released = awaitRelease()
-                        if (released) onButtonUp(button)
+                        awaitRelease()
+                        onButtonUp(button)
                     })
             },
         contentAlignment = Alignment.Center) {

@@ -17,6 +17,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -349,7 +350,7 @@ class EmulatorController(
         val h = handle
         clockEmulatorMs = elapsedMs().toDouble()
 
-        while (isActive && running.get()) {
+        while (currentCoroutineContext().isActive && running.get()) {
             var suspended = false
             var executedSomething = false
 
@@ -439,7 +440,7 @@ class EmulatorController(
         val h = handle
         clockEmulatorMs = elapsedMs().toDouble()
 
-        while (isActive && running.get()) {
+        while (currentCoroutineContext().isActive && running.get()) {
             var timesliceSeconds = 0.0
             lock.withLock {
                 val meta = currentMeta ?: return@withLock
@@ -844,6 +845,7 @@ class EmulatorController(
             when (currentDevice?.engine) {
                 EngineType.CLOUDPILOT -> bridge.nativeCpPenMove(h, x, y)
                 EngineType.UARM -> Unit // uARM has no pen-move event; penDown carries position
+                null -> Unit
             }
         }
     }

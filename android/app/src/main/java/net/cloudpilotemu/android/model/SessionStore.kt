@@ -63,7 +63,7 @@ class SessionStore(private val context: Context) {
     @Synchronized
     fun remove(id: String) {
         _sessions.removeAll { it.id == id }
-        deleteRecursively(sessionDir(id))
+        sessionDir(id).deleteRecursively()
         saveMeta()
     }
 
