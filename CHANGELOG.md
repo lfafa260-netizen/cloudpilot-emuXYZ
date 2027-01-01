@@ -1,3 +1,10 @@
+# Version 2.4.1 (Android-native fork)
+
+- Fix: the device selector in the New session dialog could not be
+  scrolled when a ROM matched many devices - entries below the fold were
+  unreachable. The list is now a bounded, scrollable list that opens
+  scrolled to the preselected device.
+
 # Version 2.4.0 (Android-native fork)
 
 This fork turns CloudpilotEmu into a fully native Android application

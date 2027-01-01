@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Add
@@ -41,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -350,6 +353,18 @@ private fun CreateSessionDialog(
 
     val devices = if (inspection != null) viewModel.devicesForRom(inspection!!) else emptyList()
     val selectedDevice = devices.firstOrNull { it.id == selectedDeviceId }
+
+    // Scroll the device list to the preselected device once, when the
+    // ROM inspection first produces the list.
+    val deviceListState = rememberLazyListState()
+    var scrolledToSelected by remember { mutableStateOf(false) }
+    LaunchedEffect(devices.isNotEmpty()) {
+        if (!scrolledToSelected && devices.isNotEmpty()) {
+            val idx = devices.indexOfFirst { it.id == selectedDeviceId }
+            if (idx > 0) deviceListState.scrollToItem(idx)
+            scrolledToSelected = true
+        }
+    }
     val canCreate = romBytes != null && inspection?.valid == true && selectedDevice != null && !busy
 
     AlertDialog(
@@ -384,24 +399,29 @@ private fun CreateSessionDialog(
                             modifier = Modifier.fillMaxWidth())
                         Spacer(Modifier.height(12.dp))
                         Text("Device", style = MaterialTheme.typography.labelLarge)
-                        devices.forEach { device ->
-                            Row(
-                                Modifier.fillMaxWidth()
-                                    .clickable { selectedDeviceId = device.id }
-                                    .padding(vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                androidx.compose.material3.RadioButton(
-                                    selected = selectedDeviceId == device.id,
-                                    onClick = { selectedDeviceId = device.id })
-                                Column {
-                                    Text(device.name, style = MaterialTheme.typography.bodyMedium)
-                                    Text(
-                                        "${device.width}x${device.height}" +
-                                            if (device.engine ==
-                                                net.cloudpilotemu.android.model.EngineType.UARM)
-                                                " · Palm OS 5" else " · Palm OS 1-4",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(4.dp))
+                        LazyColumn(
+                            state = deviceListState,
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)) {
+                            items(devices, key = { it.id }) { device ->
+                                Row(
+                                    Modifier.fillMaxWidth()
+                                        .clickable { selectedDeviceId = device.id }
+                                        .padding(vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    androidx.compose.material3.RadioButton(
+                                        selected = selectedDeviceId == device.id,
+                                        onClick = { selectedDeviceId = device.id })
+                                    Column {
+                                        Text(device.name, style = MaterialTheme.typography.bodyMedium)
+                                        Text(
+                                            "${device.width}x${device.height}" +
+                                                if (device.engine ==
+                                                    net.cloudpilotemu.android.model.EngineType.UARM)
+                                                    " · Palm OS 5" else " · Palm OS 1-4",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 }
                             }
                         }
