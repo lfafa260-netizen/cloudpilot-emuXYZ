@@ -96,81 +96,84 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      # GitHub's ubuntu runners ship the Android SDK preinstalled
-      # (platforms, build-tools, CMake and one or more NDK versions).
-      # Install only what is missing via sdkmanager and fall back to
-      # symlinking an already-installed NDK/CMake version when the exact
-      # pinned version is not present. Diagnostics are emitted as
+      # GitHub's ubuntu runners ship the Android SDK preinstalled.
+      # Detect the installed NDK/CMake versions and pass them to Gradle
+      # via env vars (build.gradle.kts honours ANDROID_NDK_VERSION /
+      # ANDROID_CMAKE_VERSION); install a missing platform/build-tools
+      # via sdkmanager only when really absent. Diagnostics go out as
       # workflow annotations so they are visible in the check run.
+      # NOTE: the runner invokes this script with `bash -e`, so disable
+      # errexit/pipefail first and handle errors explicitly.
       - name: Install SDK components (platform 35, build-tools, CMake, NDK)
         shell: bash
         run: |
-          set -uo pipefail
+          set +e
+          set +o pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           export ANDROID_SDK_ROOT="$SDK_ROOT"
           echo "SDK root: $SDK_ROOT"
           echo "sdk.dir=$SDK_ROOT" > android/local.properties
 
           listdir() { (ls "$1" 2>/dev/null || echo MISSING) | tr '\n' ' '; }
-          diag() {
-            echo "::warning::SDKCHECK root=$SDK_ROOT platforms=[$(listdir "$SDK_ROOT/platforms")] build-tools=[$(listdir "$SDK_ROOT/build-tools")] cmake=[$(listdir "$SDK_ROOT/cmake")] ndk=[$(listdir "$SDK_ROOT/ndk")] cmdline-tools=[$(listdir "$SDK_ROOT/cmdline-tools")]"
-          }
-          diag
+          echo "::warning::SDKCHECK root=$SDK_ROOT platforms=[$(listdir "$SDK_ROOT/platforms")] build-tools=[$(listdir "$SDK_ROOT/build-tools")] cmake=[$(listdir "$SDK_ROOT/cmake")] ndk=[$(listdir "$SDK_ROOT/ndk")]"
 
-          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then
-            SDKMANAGER="$(command -v sdkmanager || true)"
+          # --- pick NDK version (prefer pinned, else newest 27.x, else newest) ---
+          NDK_CHOSEN=""
+          if [ -d "$SDK_ROOT/ndk/27.0.12077973" ]; then
+            NDK_CHOSEN="27.0.12077973"
+          else
+            NDK_CHOSEN="$(ls "$SDK_ROOT/ndk" 2>/dev/null | grep -E '^27\.' | sort -V | tail -n 1)"
+            if [ -z "$NDK_CHOSEN" ]; then
+              NDK_CHOSEN="$(ls "$SDK_ROOT/ndk" 2>/dev/null | sort -V | tail -n 1)"
+            fi
           fi
-          echo "sdkmanager: ${SDKMANAGER:-not found}"
+          if [ -n "$NDK_CHOSEN" ]; then
+            echo "ANDROID_NDK_VERSION=$NDK_CHOSEN" >> "$GITHUB_ENV"
+            echo "::warning::Using NDK $NDK_CHOSEN"
+          else
+            echo "::error::No NDK found under $SDK_ROOT/ndk"
+          fi
 
+          # --- pick CMake version (prefer pinned, else newest) ---
+          CMAKE_CHOSEN=""
+          if [ -d "$SDK_ROOT/cmake/3.22.1" ]; then
+            CMAKE_CHOSEN="3.22.1"
+          else
+            CMAKE_CHOSEN="$(ls "$SDK_ROOT/cmake" 2>/dev/null | sort -V | tail -n 1)"
+          fi
+          if [ -n "$CMAKE_CHOSEN" ]; then
+            echo "ANDROID_CMAKE_VERSION=$CMAKE_CHOSEN" >> "$GITHUB_ENV"
+            echo "::warning::Using CMake $CMAKE_CHOSEN"
+          else
+            echo "::error::No CMake found under $SDK_ROOT/cmake"
+          fi
+
+          # --- install platform / build-tools only if missing ---
           missing=""
           [ -d "$SDK_ROOT/platforms/android-35" ] || missing="$missing platforms;android-35"
           [ -d "$SDK_ROOT/build-tools/35.0.0" ] || missing="$missing build-tools;35.0.0"
-          [ -d "$SDK_ROOT/cmake/3.22.1" ] || missing="$missing cmake;3.22.1"
-          [ -d "$SDK_ROOT/ndk/27.0.12077973" ] || missing="$missing ndk;27.0.12077973"
-
           if [ -n "$missing" ]; then
-            echo "Missing components:$missing"
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+            [ -x "$SDKMANAGER" ] || SDKMANAGER="$(command -v sdkmanager || true)"
             if [ -n "${SDKMANAGER:-}" ] && [ -x "$SDKMANAGER" ]; then
+              echo "Installing missing components:$missing"
               yes | "$SDKMANAGER" "--sdk_root=$SDK_ROOT" $missing > /tmp/sdk-install.log 2>&1
-              PIPE_CODES=("${PIPESTATUS[@]}")
-              SDK_RC="${PIPE_CODES[1]:-0}"
-              echo "sdkmanager exit=$SDK_RC (yes exit=${PIPE_CODES[0]:-?})"
+              SDK_RC="${PIPESTATUS[1]}"
+              echo "sdkmanager exit=$SDK_RC"
               if [ "$SDK_RC" != "0" ]; then
-                echo "::error::sdkmanager failed rc=$SDK_RC missing=$missing tail: $(tail -n 30 /tmp/sdk-install.log | tr '\n' '|' | cut -c1-1800)"
+                echo "::error::sdkmanager failed rc=$SDK_RC missing=$missing tail: $(tail -n 20 /tmp/sdk-install.log | tr '\n' '|' | cut -c1-1600)"
               fi
             else
-              echo "::error::sdkmanager not available but components are missing:$missing"
-            fi
-          else
-            echo "All required SDK components already present."
-          fi
-
-          # Fallbacks: symlink an installed NDK/CMake of another version
-          # under the pinned version directory when needed.
-          if [ ! -d "$SDK_ROOT/ndk/27.0.12077973" ] && [ -d "$SDK_ROOT/ndk" ]; then
-            any_ndk="$(ls "$SDK_ROOT/ndk" | head -n 1)"
-            if [ -n "$any_ndk" ]; then
-              echo "Symlinking NDK $any_ndk -> 27.0.12077973"
-              ln -sfn "$SDK_ROOT/ndk/$any_ndk" "$SDK_ROOT/ndk/27.0.12077973"
-            fi
-          fi
-          if [ ! -d "$SDK_ROOT/cmake/3.22.1" ] && [ -d "$SDK_ROOT/cmake" ]; then
-            any_cmake="$(ls "$SDK_ROOT/cmake" | head -n 1)"
-            if [ -n "$any_cmake" ]; then
-              echo "Symlinking CMake $any_cmake -> 3.22.1"
-              ln -sfn "$SDK_ROOT/cmake/$any_cmake" "$SDK_ROOT/cmake/3.22.1"
+              echo "::error::sdkmanager unavailable but components missing:$missing"
             fi
           fi
 
-          diag
           fail=0
-          for d in "platforms/android-35" "build-tools/35.0.0" "cmake/3.22.1" "ndk/27.0.12077973"; do
-            if [ ! -d "$SDK_ROOT/$d" ]; then
-              echo "::error::Required SDK component still missing: $d"
-              fail=1
-            fi
-          done
+          [ -d "$SDK_ROOT/platforms/android-35" ] || { echo "::error::Missing platforms/android-35"; fail=1; }
+          [ -d "$SDK_ROOT/build-tools/35.0.0" ] || { echo "::error::Missing build-tools/35.0.0"; fail=1; }
+          [ -n "$NDK_CHOSEN" ] || fail=1
+          [ -n "$CMAKE_CHOSEN" ] || fail=1
+          echo "::warning::SDKCHECK2 platforms=[$(listdir "$SDK_ROOT/platforms")] ndk-chosen=${NDK_CHOSEN:-none} cmake-chosen=${CMAKE_CHOSEN:-none}"
           exit $fail
 
       - name: Decode release keystore (optional)
@@ -198,11 +201,18 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          set -euo pipefail
+          set +e
           chmod +x gradlew
-          ./gradlew :app:assembleRelease --stacktrace --no-daemon \
-            -Pandroid.injected.signing.store.file="$ANDROID_KEYSTORE_PATH" \
-            || ./gradlew :app:assembleRelease --stacktrace --no-daemon
+          # Signing is configured in build.gradle.kts from the env vars
+          # (ANDROID_KEYSTORE_PATH/-PASSWORD/ALIAS when the CI secrets are
+          # set; the debug key otherwise).
+          ./gradlew :app:assembleRelease --stacktrace --no-daemon > /tmp/gradle.log 2>&1
+          RC=$?
+          tail -n 60 /tmp/gradle.log
+          if [ $RC -ne 0 ]; then
+            echo "::error::Gradle failed rc=$RC :: $(grep -A 30 'What went wrong' /tmp/gradle.log | head -n 30 | tr '\n' '|' | cut -c1-2000) :: TAIL: $(tail -n 30 /tmp/gradle.log | tr '\n' '|' | cut -c1-2000)"
+            exit $RC
+          fi
 
       - name: Locate and stage APKs
         id: apks
