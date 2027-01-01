@@ -43,10 +43,8 @@ android {
         }
 
         // Native libraries are built for both 32-bit ARM (armeabi-v7a) and
-        // 64-bit ARM (arm64-v8a); see the ABI splits below.
-        ndk {
-            abiFilters += listOf("armeabi-v7a", "arm64-v8a")
-        }
+        // 64-bit ARM (arm64-v8a); see the ABI splits below. (abiFilters must
+        // not be set here when ABI splits are used.)
         externalNativeBuild {
             cmake {
                 cppFlags += listOf("-std=c++17")
