@@ -72,6 +72,35 @@ import net.cloudpilotemu.android.PalmButtons
 import net.cloudpilotemu.android.engine.EmulatorController
 import net.cloudpilotemu.android.model.SessionMeta
 import net.cloudpilotemu.android.ui.AppViewModel
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FiberManualRecord
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.PowerSettingsNew
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.SdCard
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import kotlin.math.floor
 
 /**
@@ -176,15 +205,15 @@ fun EmulationScreen(
                             showSessionSettings = true
                         })
                     DropdownMenuItem(
-                        text = { Text("Install application (PRC/PDB)") },
-                        leadingIcon = { Icon(Icons.Filled.List, contentDescription = null) },
+                        text = { Text("Install application (.prc/.pdb)") },
+                        leadingIcon = { Icon(Icons.Filled.Download, contentDescription = null) },
                         onClick = {
                             menuExpanded = false
                             filePickerPretty.open()
                         })
                     DropdownMenuItem(
                         text = { Text("Backup databases (.zip)") },
-                        leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Filled.Archive, contentDescription = null) },
                         onClick = {
                             menuExpanded = false
                             scope.launch {
@@ -197,12 +226,63 @@ fun EmulationScreen(
                             }
                         })
                     DropdownMenuItem(
-                        text = { Text("Memory card…") },
-                        leadingIcon = { Icon(Icons.Filled.List, contentDescription = null) },
+                        text = { Text("Memory card") },
+                        leadingIcon = { Icon(Icons.Filled.SdCard, contentDescription = null) },
                         onClick = {
                             menuExpanded = false
                             onOpenCards()
                         })
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text("Save state to file") },
+                        leadingIcon = { Icon(Icons.Filled.Save, contentDescription = null) },
+                        onClick = {
+                            menuExpanded = false
+                            val data = controller.currentSessionId()?.let { id ->
+                                viewModel.sessionStore.readFile(viewModel.sessionStore.savestateFile(id))
+                            }
+                            if (data != null) {
+                                createDocLauncher.create("cloudpilot-savestate.bin", data)
+                            } else {
+                                viewModel.showMessage("No savestate yet - pause the session first.")
+                            }
+                        })
+                    DropdownMenuItem(
+                        text = { Text("Load state from file") },
+                        leadingIcon = { Icon(Icons.Filled.FolderOpen, contentDescription = null) },
+                        onClick = {
+                            menuExpanded = false
+                            openDocLauncher.launch("savestate")
+                        })
+                    DropdownMenuItem(
+                        text = { Text("Export memory image") },
+                        leadingIcon = { Icon(Icons.Filled.Memory, contentDescription = null) },
+                        onClick = {
+                            menuExpanded = false
+                            val data = controller.currentSessionId()?.let { id ->
+                                viewModel.sessionStore.readFile(viewModel.sessionStore.memoryFile(id))
+                            }
+                            if (data != null) {
+                                createDocLauncher.create("cloudpilot-memory.bin", data)
+                            } else {
+                                viewModel.showMessage("No memory image yet - pause the session first.")
+                            }
+                        })
+                    DropdownMenuItem(
+                        text = { Text("Export ROM image") },
+                        leadingIcon = { Icon(Icons.Filled.Storage, contentDescription = null) },
+                        onClick = {
+                            menuExpanded = false
+                            val data = controller.currentSessionId()?.let { id ->
+                                viewModel.sessionStore.readFile(viewModel.sessionStore.romFile(id))
+                            }
+                            if (data != null) {
+                                createDocLauncher.create("cloudpilot-rom.bin", data)
+                            } else {
+                                viewModel.showMessage("ROM image is not available.")
+                            }
+                        })
+                    HorizontalDivider()
                     DropdownMenuItem(
                         text = { Text("Reset: soft") },
                         leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
@@ -241,15 +321,20 @@ fun EmulationScreen(
                 meta = meta,
                 frame = frame,
                 powerOff = powerOff,
-                modifier = Modifier.fillMaxSize())
-        }
-
-        if (powerOff) {
-            Text(
-                "The device is powered off. Tap the power button to turn it on.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                paused = paused,
+                onPowerToggle = {
+                    scope.launch {
+                        controller.buttonDown(PalmButtons.POWER)
+                        controller.buttonUp(PalmButtons.POWER)
+                    }
+                },
+                onResume = {
+                    scope.launch {
+                        paused = false
+                        controller.resume()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth())
         }
         suspendedReason?.let { reason ->
             Text(
@@ -265,6 +350,21 @@ fun EmulationScreen(
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
+
+        EmulationActionBar(
+            onInstall = { filePickerPretty.open() },
+            onBackup = {
+                scope.launch {
+                    val archive = controller.backup(includeRom = false)
+                    if (archive != null) {
+                        createDocLauncher.create("cloudpilot-backup.zip", archive)
+                    } else {
+                        viewModel.showMessage("Backup failed.")
+                    }
+                }
+            },
+            onOpenCards = onOpenCards,
+            onReset = { type -> scope.launch { controller.reset(type) } })
 
         if (showKeyboard) {
             OnScreenKeyboard(controller = controller)
@@ -303,6 +403,9 @@ private fun DisplaySurface(
     meta: SessionMeta,
     frame: EmulatorController.FrameState?,
     powerOff: Boolean,
+    paused: Boolean,
+    onPowerToggle: () -> Unit,
+    onResume: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val controller = viewModel.controller
@@ -320,124 +423,127 @@ private fun DisplaySurface(
     }
 
     val border = 1f
-    val separator = if (device.silkscreenHeight > 0) 1f else 0f
-    val buttonH = device.buttonHeight.toFloat()
+    val separator = if (device.silkscreenHeight > 0) 2f else 0f
     val screenW = device.width.toFloat()
     val screenH = device.height.toFloat()
     val silkH = device.silkscreenHeight.toFloat()
     val totalW = screenW + 2 * border
-    val totalH = screenH + silkH + buttonH + 2 * border + separator
+    val totalH = screenH + silkH + 2 * border + separator
 
     // The guest bitmap may be larger than the logical resolution on
-    // hi-dpi devices; we scale by the bitmap/logical ratio.
-    val scaleX = if (device.width > 0) (frame?.width ?: device.width).toFloat() / device.width else 1f
-    val scaleY = if (device.height > 0) (frame?.height ?: device.height).toFloat() / device.height else 1f
-
-    Column(modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier
-                .weight(1f, fill = false)
-                .aspectRatio(totalW / totalH)
-                .clipToBounds()) {
-            Canvas(
+    // hi-dpi devices; it is scaled into the screen rect when drawn.
+    Card(
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF15171F)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Box(
                 Modifier
-                    .fillMaxSize()
-                    .pointerInput(device, frame?.width) {
-                        detectTapGestures(
-                            onPress = { offset ->
-                                val palm = displayToPalm(device, offset.x, offset.y, size.width.toFloat(), size.height.toFloat())
-                                if (palm != null) {
-                                    scope.launch { controller.penDown(palm.first, palm.second) }
-                                }
-                                awaitRelease()
-                                scope.launch { controller.penUp() }
-                            })
-                    }
-                    .pointerInput(device, frame?.width) {
-                        detectDragGestures(
-                            onDragStart = { offset ->
-                                val palm = displayToPalm(device, offset.x, offset.y, size.width.toFloat(), size.height.toFloat())
-                                if (palm != null) {
-                                    scope.launch { controller.penDown(palm.first, palm.second) }
-                                }
-                            },
-                            onDrag = { change, _ ->
-                                change.consume()
-                                val palm = displayToPalm(device, change.position.x, change.position.y, size.width.toFloat(), size.height.toFloat())
-                                if (palm != null) {
-                                    scope.launch { controller.penMove(palm.first, palm.second) }
-                                }
-                            },
-                            onDragEnd = { scope.launch { controller.penUp() } },
-                            onDragCancel = { scope.launch { controller.penUp() } })
-                    }) {
-                val w = size.width
-                val h = size.height
-                val sx = w / totalW
-                val sy = h / totalH
-                val s = minOf(sx, sy)
-                val ox = (w - totalW * s) / 2f
-                val oy = (h - totalH * s) / 2f
-
-                // bezel
-                drawRect(
-                    color = Color(0xFF1A1C24),
-                    topLeft = Offset(ox, oy),
-                    size = androidx.compose.ui.geometry.Size(totalW * s, totalH * s))
-                // screen area
-                drawRect(
-                    color = Color(135, 135, 105),
-                    topLeft = Offset(ox + border * s, oy + border * s),
-                    size = androidx.compose.ui.geometry.Size(screenW * s, screenH * s))
-                if (bitmap != null && !powerOff) {
-                    val dstW = screenW * s
-                    val dstH = screenH * s
-                    val tl = Offset(ox + border * s, oy + border * s)
-                    withTransform(
-                        {
-                            scale(
-                                scaleX = if (bitmap.width > 0) dstW / bitmap.width else 1f,
-                                scaleY = if (bitmap.height > 0) dstH / bitmap.height else 1f,
-                                pivot = tl)
+                    .fillMaxWidth()
+                    .aspectRatio(totalW / totalH)
+                    .clip(RoundedCornerShape(12.dp))
+            ) {
+                Canvas(
+                    Modifier
+                        .fillMaxSize()
+                        .pointerInput(device, frame?.width) {
+                            detectTapGestures(
+                                onPress = { offset ->
+                                    val palm = displayToPalm(device, offset.x, offset.y, size.width.toFloat(), size.height.toFloat())
+                                    if (palm != null) {
+                                        scope.launch { controller.penDown(palm.first, palm.second) }
+                                    }
+                                    awaitRelease()
+                                    scope.launch { controller.penUp() }
+                                })
+                        }
+                        .pointerInput(device, frame?.width) {
+                            detectDragGestures(
+                                onDragStart = { offset ->
+                                    val palm = displayToPalm(device, offset.x, offset.y, size.width.toFloat(), size.height.toFloat())
+                                    if (palm != null) {
+                                        scope.launch { controller.penDown(palm.first, palm.second) }
+                                    }
+                                },
+                                onDrag = { change, _ ->
+                                    change.consume()
+                                    val palm = displayToPalm(device, change.position.x, change.position.y, size.width.toFloat(), size.height.toFloat())
+                                    if (palm != null) {
+                                        scope.launch { controller.penMove(palm.first, palm.second) }
+                                    }
+                                },
+                                onDragEnd = { scope.launch { controller.penUp() } },
+                                onDragCancel = { scope.launch { controller.penUp() } })
                         }) {
-                        drawImage(bitmap, tl)
+                    val w = size.width
+                    val h = size.height
+                    val sx = w / totalW
+                    val sy = h / totalH
+                    val s = minOf(sx, sy)
+                    val ox = (w - totalW * s) / 2f
+                    val oy = (h - totalH * s) / 2f
+
+                    // LCD background (visible while the panel is off)
+                    drawRect(
+                        color = Color(135, 135, 105),
+                        topLeft = Offset(ox + border * s, oy + border * s),
+                        size = androidx.compose.ui.geometry.Size(screenW * s, screenH * s))
+                    if (bitmap != null && !powerOff) {
+                        val dstW = screenW * s
+                        val dstH = screenH * s
+                        val tl = Offset(ox + border * s, oy + border * s)
+                        withTransform(
+                            {
+                                scale(
+                                    scaleX = if (bitmap.width > 0) dstW / bitmap.width else 1f,
+                                    scaleY = if (bitmap.height > 0) dstH / bitmap.height else 1f,
+                                    pivot = tl)
+                            }) {
+                            drawImage(bitmap, tl)
+                        }
+                    }
+
+                    // Graffiti silkscreen strip
+                    val silkTop = oy + (border + screenH + separator) * s
+                    if (silkH > 0) {
+                        drawRect(
+                            color = Color(0xFF1F232F),
+                            topLeft = Offset(ox + border * s, silkTop),
+                            size = androidx.compose.ui.geometry.Size(screenW * s, silkH * s))
+                        if (separator > 0f) {
+                            val y = oy + (border + screenH) * s
+                            drawLine(
+                                color = Color(0xFF454C63),
+                                start = Offset(ox + border * s, y),
+                                end = Offset(ox + (border + screenW) * s, y),
+                                strokeWidth = separator * s)
+                        }
+                        drawSilkscreenGlyphs(
+                            left = ox + border * s,
+                            top = silkTop,
+                            width = screenW * s,
+                            height = silkH * s,
+                            shift = device.silkscreenShift)
                     }
                 }
-                // separator line
-                if (separator > 0f) {
-                    val y = oy + (border + screenH) * s
-                    drawLine(
-                        color = Color(0xFF3A3E4D),
-                        start = Offset(ox + border * s, y),
-                        end = Offset(ox + (border + screenW) * s, y),
-                        strokeWidth = separator * s)
-                }
-                // silkscreen glyphs (stylized: house/search, clock, a|b)
-                val silkTop = oy + (border + screenH + separator) * s
-                if (silkH > 0) {
-                    drawSilkscreenGlyphs(
-                        left = ox + border * s,
-                        top = silkTop,
-                        width = screenW * s,
-                        height = silkH * s,
-                        overshoot = device.silkscreenOvershoot,
-                        shift = device.silkscreenShift)
-                }
-                // button row background
-                val btnTop = silkTop + silkH * s
-                drawRect(
-                    color = Color(0xFF242833),
-                    topLeft = Offset(ox + border * s, btnTop),
-                    size = androidx.compose.ui.geometry.Size(screenW * s, buttonH * s))
-            }
-        }
 
-        // Hard buttons (touch targets mirroring the web button row).
-        HardButtonRow(
-            hasDPad = device.hasDPad,
-            onButtonDown = { button -> scope.launch { controller.buttonDown(button) } },
-            onButtonUp = { button -> scope.launch { controller.buttonUp(button) } },
-            modifier = Modifier.fillMaxWidth().aspectRatio(totalW / buttonH).padding(top = 4.dp))
+                if (paused) {
+                    PausedOverlay(onResume)
+                } else if (powerOff) {
+                    PowerOffOverlay(onPowerToggle)
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            HardButtonRow(
+                hasDPad = device.hasDPad,
+                onButtonDown = { button -> scope.launch { controller.buttonDown(button) } },
+                onButtonUp = { button -> scope.launch { controller.buttonUp(button) } },
+                modifier = Modifier.fillMaxWidth())
+        }
     }
 }
 
@@ -450,9 +556,9 @@ private fun displayToPalm(
     viewH: Float
 ): Pair<Int, Int>? {
     val border = 1f
-    val separator = if (device.silkscreenHeight > 0) 1f else 0f
+    val separator = if (device.silkscreenHeight > 0) 2f else 0f
     val totalW = device.width + 2 * border
-    val totalH = device.height + device.silkscreenHeight + device.buttonHeight + 2 * border + separator
+    val totalH = device.height + device.silkscreenHeight + 2 * border + separator
     val s = minOf(viewW / totalW, viewH / totalH)
     val ox = (viewW - totalW * s) / 2f
     val oy = (viewH - totalH * s) / 2f
@@ -460,64 +566,132 @@ private fun displayToPalm(
     val x = (px - ox) / s - border
     val y = (py - oy) / s - border
 
-    if (x < 0 || y < 0 || x >= device.width || y >= device.height + device.silkscreenHeight + device.buttonHeight) {
+    if (x < 0 || y < 0 || x >= device.width || y >= device.height + device.silkscreenHeight) {
         return null
     }
     return floor(x).toInt() to floor(y).toInt()
 }
 
+/**
+ * Draws the classic Palm silkscreen markings: the Applications (home) icon
+ * on the left, the two Graffiti input zones ("a" and "b") in the middle
+ * and the Find (magnifier) icon on the right.
+ */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSilkscreenGlyphs(
     left: Float,
     top: Float,
     width: Float,
     height: Float,
-    overshoot: Int,
     shift: Int
 ) {
-    val stroke = Stroke(width = height * 0.06f)
-    val color = Color(0xFFB9C0D8)
+    val color = Color(0xFFC6CDE0)
+    val strokeW = (height * 0.055f).coerceAtLeast(1f)
     val cy = top + height / 2f
+    // The Acer S1x silkscreen is shifted right by a few logical pixels.
+    val shiftPx = shift * (width / 160f)
 
-    fun glyph(cx: Float, cyv: Float, r: Float, kind: Int) {
-        when (kind) {
-            0 -> { // house / applications
-                drawLine(
-                    color,
-                    Offset(cx - r, cyv + r * 0.2f),
-                    Offset(cx, cyv - r),
-                    strokeWidth = height * 0.06f)
-                drawLine(
-                    color,
-                    Offset(cx, cyv - r),
-                    Offset(cx + r, cyv + r * 0.2f),
-                    strokeWidth = height * 0.06f)
-                drawRect(
-                    color,
-                    topLeft = Offset(cx - r * 0.6f, cyv),
-                    size = androidx.compose.ui.geometry.Size(r * 1.2f, r * 0.8f),
-                    style = stroke)
-            }
-            1 -> { // graffiti "a" / "b" stylized as two verticals
-                drawLine(color, Offset(cx - r * 0.5f, cyv - r), Offset(cx - r * 0.5f, cyv + r), strokeWidth = height * 0.06f)
-                drawLine(color, Offset(cx + r * 0.5f, cyv - r), Offset(cx + r * 0.5f, cyv + r), strokeWidth = height * 0.06f)
-            }
-            else -> { // clock
-                drawCircle(color, radius = r, center = Offset(cx, cyv), style = stroke)
-                drawLine(color, Offset(cx, cyv), Offset(cx, cyv - r * 0.6f), strokeWidth = height * 0.05f)
-                drawLine(color, Offset(cx, cyv), Offset(cx + r * 0.5f, cyv), strokeWidth = height * 0.05f)
-            }
-        }
+    // Applications (home) icon
+    run {
+        val cx = left + width * 0.13f + shiftPx
+        val r = height * 0.30f
+        drawLine(color, Offset(cx - r, cy + r * 0.15f), Offset(cx, cy - r), strokeWidth = strokeW)
+        drawLine(color, Offset(cx, cy - r), Offset(cx + r, cy + r * 0.15f), strokeWidth = strokeW)
+        drawRect(
+            color,
+            topLeft = Offset(cx - r * 0.55f, cy - r * 0.05f),
+            size = androidx.compose.ui.geometry.Size(r * 1.1f, r * 0.95f),
+            style = Stroke(strokeW))
     }
 
-    val quarter = width / 4f
-    val shiftPx = shift * (width / if (device_width_for_shift() > 0) device_width_for_shift().toFloat() else 160f)
-    glyph(left + quarter + shiftPx, cy, height * 0.32f, 0)
-    glyph(left + quarter * 2f + shiftPx, cy, height * 0.32f, 1)
-    glyph(left + quarter * 3f + shiftPx, cy, height * 0.32f, 2)
+    // Graffiti input zones
+    drawSilkLetter("a", left + width * 0.42f + shiftPx, cy, height, color)
+    drawSilkLetter("b", left + width * 0.60f + shiftPx, cy, height, color)
+
+    // Find (magnifier) icon
+    run {
+        val cx = left + width * 0.86f + shiftPx
+        val r = height * 0.22f
+        val center = Offset(cx - r * 0.25f, cy - r * 0.25f)
+        drawCircle(color, radius = r, center = center, style = Stroke(strokeW))
+        drawLine(
+            color,
+            Offset(center.x + r * 0.7f, center.y + r * 0.7f),
+            Offset(center.x + r * 1.35f, center.y + r * 1.35f),
+            strokeWidth = strokeW)
+    }
 }
 
-private fun device_width_for_shift(): Int = 160
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSilkLetter(
+    text: String,
+    cx: Float,
+    cy: Float,
+    height: Float,
+    color: Color
+) {
+    val paint = android.graphics.Paint().apply {
+        isAntiAlias = true
+        this.color = color.toArgb()
+        textSize = height * 0.62f
+        typeface = android.graphics.Typeface.DEFAULT
+        textAlign = android.graphics.Paint.Align.CENTER
+    }
+    val metrics = paint.fontMetrics
+    val baseline = cy - (metrics.ascent + metrics.descent) / 2f
+    drawContext.canvas.nativeCanvas.drawText(text, cx, baseline, paint)
+}
 
+@Composable
+private fun PausedOverlay(onResume: () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)),
+        contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            FilledIconButton(
+                onClick = onResume,
+                modifier = Modifier.size(68.dp),
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary)) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = "Resume", modifier = Modifier.size(34.dp))
+            }
+            Spacer(Modifier.height(10.dp))
+            Text("Paused", color = Color.White, style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+@Composable
+private fun PowerOffOverlay(onPowerToggle: () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.38f)),
+        contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            FilledIconButton(
+                onClick = onPowerToggle,
+                modifier = Modifier.size(76.dp),
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary)) {
+                Icon(
+                    Icons.Filled.PowerSettingsNew,
+                    contentDescription = "Power on",
+                    modifier = Modifier.size(38.dp))
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Powered off - tap to turn on",
+                color = Color.White,
+                style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/**
+ * The row of physical device buttons below the screen. Icons follow the
+ * printed legends of the real hardware: Phone (address book), Calendar
+ * (date book), Power (or the 5-way navigator on OS5 devices), To Do and
+ * Notes (memo pad).
+ */
 @Composable
 private fun HardButtonRow(
     hasDPad: Boolean,
@@ -525,48 +699,150 @@ private fun HardButtonRow(
     onButtonUp: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(modifier, horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        HardButton("◀", PalmButtons.PHONE, onButtonDown, onButtonUp, Modifier.weight(1f))
-        HardButton("▦", PalmButtons.CAL, onButtonDown, onButtonUp, Modifier.weight(1f))
+    Row(
+        modifier.height(54.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        HardIconButton(
+            Icons.Filled.Phone, PalmButtons.PHONE, "Phone book",
+            onButtonDown, onButtonUp, Modifier.weight(1f))
+        HardIconButton(
+            Icons.Filled.DateRange, PalmButtons.CAL, "Calendar",
+            onButtonDown, onButtonUp, Modifier.weight(1f))
         if (hasDPad) {
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                HardButton("▲", PalmButtons.UP, onButtonDown, onButtonUp, Modifier.fillMaxWidth())
-                Row(Modifier.fillMaxWidth()) {
-                    HardButton("◀", PalmButtons.ROCKER_LEFT, onButtonDown, onButtonUp, Modifier.weight(1f))
-                    HardButton("●", PalmButtons.ROCKER_ENTER, onButtonDown, onButtonUp, Modifier.weight(1f))
-                    HardButton("▶", PalmButtons.ROCKER_RIGHT, onButtonDown, onButtonUp, Modifier.weight(1f))
-                }
-                HardButton("▼", PalmButtons.DOWN, onButtonDown, onButtonUp, Modifier.fillMaxWidth())
+            Row(
+                Modifier.weight(2.6f),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                HardIconButton(
+                    Icons.Filled.KeyboardArrowLeft, PalmButtons.ROCKER_LEFT, "Left",
+                    onButtonDown, onButtonUp, Modifier.weight(1f))
+                HardIconButton(
+                    Icons.Filled.KeyboardArrowUp, PalmButtons.UP, "Up",
+                    onButtonDown, onButtonUp, Modifier.weight(1f))
+                HardIconButton(
+                    Icons.Filled.FiberManualRecord, PalmButtons.ROCKER_ENTER, "Select",
+                    onButtonDown, onButtonUp, Modifier.weight(1f), iconSize = 18.dp)
+                HardIconButton(
+                    Icons.Filled.KeyboardArrowDown, PalmButtons.DOWN, "Down",
+                    onButtonDown, onButtonUp, Modifier.weight(1f))
+                HardIconButton(
+                    Icons.Filled.KeyboardArrowRight, PalmButtons.ROCKER_RIGHT, "Right",
+                    onButtonDown, onButtonUp, Modifier.weight(1f))
             }
         } else {
-            HardButton("●", PalmButtons.POWER, onButtonDown, onButtonUp, Modifier.weight(1f))
+            HardIconButton(
+                Icons.Filled.PowerSettingsNew, PalmButtons.POWER, "Power",
+                onButtonDown, onButtonUp, Modifier.weight(1f))
         }
-        HardButton("☰", PalmButtons.TODO, onButtonDown, onButtonUp, Modifier.weight(1f))
-        HardButton("📝", PalmButtons.NOTES, onButtonDown, onButtonUp, Modifier.weight(1f))
+        HardIconButton(
+            Icons.Filled.Assignment, PalmButtons.TODO, "To do",
+            onButtonDown, onButtonUp, Modifier.weight(1f))
+        HardIconButton(
+            Icons.Filled.Edit, PalmButtons.NOTES, "Notes",
+            onButtonDown, onButtonUp, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun HardButton(
-    glyph: String,
+private fun HardIconButton(
+    icon: ImageVector,
     button: Int,
+    description: String,
     onButtonDown: (Int) -> Unit,
     onButtonUp: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iconSize: androidx.compose.ui.unit.Dp = 26.dp
 ) {
+    var pressed by remember(button) { mutableStateOf(false) }
     Box(
         modifier
-            .height(48.dp)
+            .height(54.dp)
+            .clip(CircleShape)
+            .background(if (pressed) Color(0xFF3A4160) else Color.Transparent)
             .pointerInput(button) {
                 detectTapGestures(
                     onPress = {
+                        pressed = true
                         onButtonDown(button)
                         awaitRelease()
+                        pressed = false
                         onButtonUp(button)
                     })
             },
-        contentAlignment = Alignment.Center) {
-        Text(glyph, color = Color(0xFFDCE4FF), style = MaterialTheme.typography.bodyMedium)
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            icon,
+            contentDescription = description,
+            tint = Color(0xFFDCE4FF),
+            modifier = Modifier.size(iconSize))
+    }
+}
+
+/** Quick actions pinned under the device: install, backup, card, reset. */
+@Composable
+private fun EmulationActionBar(
+    onInstall: () -> Unit,
+    onBackup: () -> Unit,
+    onOpenCards: () -> Unit,
+    onReset: (Int) -> Unit
+) {
+    var resetMenuExpanded by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
+        HorizontalDivider()
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ActionBarItem(icon = Icons.Filled.Download, label = "Install", onClick = onInstall)
+            ActionBarItem(icon = Icons.Filled.Archive, label = "Backup", onClick = onBackup)
+            ActionBarItem(icon = Icons.Filled.SdCard, label = "Card", onClick = onOpenCards)
+            Box {
+                ActionBarItem(
+                    icon = Icons.Filled.Refresh,
+                    label = "Reset",
+                    onClick = { resetMenuExpanded = true })
+                DropdownMenu(
+                    expanded = resetMenuExpanded,
+                    onDismissRequest = { resetMenuExpanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Soft reset") },
+                        onClick = {
+                            resetMenuExpanded = false
+                            onReset(EmulatorController.RESET_SOFT)
+                        })
+                    DropdownMenuItem(
+                        text = { Text("Reset without extensions") },
+                        onClick = {
+                            resetMenuExpanded = false
+                            onReset(EmulatorController.RESET_NO_EXTENSIONS)
+                        })
+                    DropdownMenuItem(
+                        text = { Text("Hard reset") },
+                        onClick = {
+                            resetMenuExpanded = false
+                            onReset(EmulatorController.RESET_HARD)
+                        })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionBarItem(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.width(76.dp)
+    ) {
+        IconButton(onClick = onClick, modifier = Modifier.size(52.dp)) {
+            Icon(icon, contentDescription = label, modifier = Modifier.size(26.dp))
+        }
+        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
 }
 
@@ -623,7 +899,7 @@ private fun SessionSettingsSheet(
             Text("Session settings", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(16.dp))
 
-            Text("Emulation speed: ${"%.2f".format(speed)}×", style = MaterialTheme.typography.bodyMedium)
+            Text("Emulation speed: ${"%.2f".format(speed)}x", style = MaterialTheme.typography.bodyMedium)
             Slider(
                 value = speed,
                 onValueChange = { speed = it },
@@ -652,12 +928,17 @@ private fun SessionSettingsSheet(
             Spacer(Modifier.height(8.dp))
 
             Text("Device orientation", style = MaterialTheme.typography.labelLarge)
-            Row {
-                listOf("portrait" to "Portrait", "landscapeLeft" to "Landscape ◀", "landscapeRight" to "Landscape ▶")
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    "portrait" to "Portrait",
+                    "landscapeLeft" to "Rotate left",
+                    "landscapeRight" to "Rotate right")
                     .forEach { (value, label) ->
-                        TextButton(onClick = { orientation = value }) {
-                            Text(if (orientation == value) "● $label" else label)
-                        }
+                        FilterChip(
+                            selected = orientation == value,
+                            onClick = { orientation = value },
+                            label = { Text(label) })
                     }
             }
             Spacer(Modifier.height(8.dp))
@@ -764,7 +1045,7 @@ private fun rememberCreateDocumentLauncher(
     var pendingData by remember { mutableStateOf<ByteArray?>(null) }
     val launcher =
         androidx.activity.compose.rememberLauncherForActivityResult(
-            androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+            androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
                 val data = pendingData
                 if (uri != null && data != null) onCreate(uri, data)
                 pendingData = null

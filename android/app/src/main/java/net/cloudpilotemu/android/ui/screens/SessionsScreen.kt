@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -255,7 +256,7 @@ private fun SessionCard(
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                 DropdownMenuItem(
                     text = { Text("Open") },
-                    leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                    leadingIcon = { Icon(Icons.Filled.OpenInNew, contentDescription = null) },
                     onClick = {
                         menuExpanded = false
                         onOpen()
@@ -395,10 +396,10 @@ private fun CreateSessionDialog(
                                 Column {
                                     Text(device.name, style = MaterialTheme.typography.bodyMedium)
                                     Text(
-                                        "${device.width}×${device.height}" +
+                                        "${device.width}x${device.height}" +
                                             if (device.engine ==
                                                 net.cloudpilotemu.android.model.EngineType.UARM)
-                                                " · OS5" else " · PalmOS ≤ 4",
+                                                " · Palm OS 5" else " · Palm OS 1-4",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }

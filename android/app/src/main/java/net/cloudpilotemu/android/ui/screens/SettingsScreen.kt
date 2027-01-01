@@ -1,5 +1,8 @@
 package net.cloudpilotemu.android.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -7,13 +10,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,11 +45,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import net.cloudpilotemu.android.model.OrientationChoice
 import net.cloudpilotemu.android.model.StretchMode
 import net.cloudpilotemu.android.model.ThemeChoice
 import net.cloudpilotemu.android.ui.AppViewModel
+import net.cloudpilotemu.android.ui.theme.THEME_PRESETS
+import net.cloudpilotemu.android.ui.theme.ThemePreset
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,6 +63,7 @@ fun SettingsScreen(
 ) {
     val settings = viewModel.settings
     val theme by settings.theme.collectAsState()
+    val themePresetId by settings.themePreset.collectAsState()
     val orientation by settings.orientation.collectAsState()
     val stretch by settings.stretch.collectAsState()
     val volume by settings.volume.collectAsState()
@@ -99,7 +113,7 @@ fun SettingsScreen(
             item { SectionTitle("Appearance") }
             item {
                 SettingRowChoice(
-                    title = "Theme",
+                    title = "Appearance",
                     value = theme.label,
                     options = ThemeChoice.entries.map { it to it.label },
                     selected = theme,
@@ -120,6 +134,29 @@ fun SettingsScreen(
                     options = StretchMode.entries.map { it to it.label },
                     selected = stretch,
                     onSelect = { settings.setStretch(it) })
+            }
+
+            item { SectionTitle("Color theme") }
+            item {
+                Text(
+                    "Color schemes apply to the whole app. Use the Appearance setting above to switch between light and dark variants.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 10.dp))
+            }
+            items(THEME_PRESETS.chunked(2)) { rowPresets ->
+                Row(
+                    Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    rowPresets.forEach { preset ->
+                        ThemePresetCard(
+                            preset = preset,
+                            selected = preset.id == themePresetId,
+                            modifier = Modifier.weight(1f),
+                            onClick = { settings.setThemePreset(preset.id) })
+                    }
+                    if (rowPresets.size == 1) Spacer(Modifier.weight(1f))
+                }
             }
 
             item { SectionTitle("Audio") }
@@ -250,11 +287,67 @@ private fun <T : Enum<T>> SettingRowChoice(
                 onDismissRequest = { expanded = false }) {
                 options.forEach { (option, label) ->
                     androidx.compose.material3.DropdownMenuItem(
-                        text = { Text(if (option == selected) "● $label" else label) },
+                        text = { Text(label) },
+                        leadingIcon = {
+                            if (option == selected) {
+                                Icon(Icons.Filled.Check, contentDescription = null)
+                            }
+                        },
                         onClick = {
                             onSelect(option)
                             expanded = false
                         })
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun ThemePresetCard(
+    preset: ThemePreset,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val borderColor =
+        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+    Card(
+        onClick = onClick,
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor)) {
+        Box(Modifier.padding(12.dp)) {
+            Column {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    preset.preview.forEach { color ->
+                        Box(
+                            Modifier.size(20.dp).clip(CircleShape).background(color))
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    preset.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1)
+                Text(
+                    preset.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2)
+            }
+            if (selected) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).size(24.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Filled.Check,
+                        contentDescription = "Selected",
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(16.dp))
                 }
             }
         }

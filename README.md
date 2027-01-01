@@ -1,358 +1,207 @@
-# What is this?
+# CloudpilotEmu for Android
 
-CloudpilotEmu is a web-based emulator for PalmOS. It emulates both Dragonball
-based devices (OS 1-4) and the Palm Tungsten E2 (ARM-based, OS5). Emulation
-of Dragonball devices is based on the original POSE emulator, and OS5
-emulation is based on [uARM](https://github.com/uARM-Palm/uARM).
+A Palm OS emulator for Android phones and tablets — fully native, built with
+Kotlin and Jetpack Compose over the original C++ emulator cores.
 
-<img src="doc/images/m515.jpeg" width="310" height="671" alt="Palm m515 emulation"></img>
-&nbsp;
-<img src="doc/images/v.jpeg" width="310" height="671" alt="Palm Vx emulation"></img>
-&nbsp;
-<img src="doc/images/t675c.jpeg" width="310" height="671" alt="Tungsten W emulation"></img>
-&nbsp;
-<img src="doc/images/e2.jpeg" width="310" height="671" alt="Palm Pilot emulation"></img>
+**by Sawyer**
 
-# The emulator
+> **A fork, developed with gratitude.** This project is a fork of the
+> original [CloudpilotEmu](https://github.com/cloudpilot-emu/cloudpilot-emu)
+> by Sven Peter (Cloudpilot). It gradually evolved from the web version into
+> a native Android application. The emulator cores, device definitions, and
+> Palm OS handling all originate from Sven's work, from Dmitry Grinberg's
+> [uARM](https://github.com/uARM-Palm/uARM) and rePalm, and from the original
+> POSE emulator. All respect and credit for that foundational work belongs to
+> its authors — this fork simply brings the same beloved emulator to native
+> Android with a modern interface. Upstream development continues at
+> [cloudpilot-emu/cloudpilot-emu](https://github.com/cloudpilot-emu/cloudpilot-emu),
+> and we encourage everyone to support it.
 
-The current version of the emulator can be found at
+## About
 
-https://cloudpilot-emu.github.io/app
+CloudpilotEmu for Android runs original Palm OS ROMs (versions 1.0 through
+5.4) and rePalm, the open-source reimplementation of Palm OS 5, directly on
+your Android device. There is no WebView and no web wrapper: the POSE
+(Dragonball) and uARM (ARM) emulator cores are compiled with the Android NDK
+and run as native libraries under a fully native Kotlin / Jetpack Compose
+interface.
 
-The emulator can be added as an app to the homescreen of iOS and Android devices.
-Please check out the documentation in the app. A native app for iOS is available
-in the [Appstore](https://apps.apple.com/de/app/cloudpilotemu/id6478502699).
+## Features
 
-## Self hosting
+- **Native performance** — emulator cores in C++ via NDK/JNI, no browser
+  overhead
+- **Palm OS 1–4** (Dragonball) and **Palm OS 5 / rePalm** (ARM) emulation
+- **38+ device profiles** — PalmPilot to Tungsten TX, Sony CLIÉ, Visor,
+  HandEra, Acer, and more, each with its correct screen, silkscreen, and
+  hardware buttons
+- **Faithful controls** — tap/drag pen input, Graffiti silkscreen zones,
+  hardware buttons and 5-way navigator, on-screen keyboard
+- **Multiple sessions** — run several devices side by side, each with its
+  own ROM, memory image, and savestate
+- **Memory cards** — attach, create, and export SD / Memory Stick images
+- **App management** — install `.prc` / `.pdb` files, back up databases to
+  ZIP, export memory and ROM images
+- **Networking** — optional tunnel proxy for Palm OS networking (see
+  [doc/networking.md](doc/networking.md))
+- **Audio** — Palm OS sound through the native audio stack
+- **17 color theme presets** — from the classic Indigo to Sakura Pink,
+  Bubblegum, and Cyber Neon, each with light and dark variants; plus a
+  "Dynamic You" preset that follows your wallpaper on Android 12+
+- **Clipboard sync** and a configurable proxy server
 
-Starting with version 1.10.12, the release files on
-[https://github.com/cloudpilot-emu/cloudpilot-emu/releases](Github)
-include the prebuilt web app for self hosting.
+## Requirements
 
-CloudpilotEmu is a purely client side application, so you can simply serve
-the unzipped files with a web server of your choice. However, some parts
-of CloudpilotEmu (notably PCM audio) will only work if the app is served
-via HTTPS.
+- Android 7.0 (API 24) or newer
+- ARM device (arm64-v8a or armeabi-v7a — both are provided)
+- A Palm OS ROM image, dumped from your own device (no ROMs are included)
 
-## Embedded emulator
+## Installation
 
-The is an embedded version of CloudpilotEmu that allows you to embed the emulator
-into your own web pages. Please check the
-[documentation](https://cloudpilot-emu.github.io/embedded/)
-for more details.
+1. Download the APK for your device from the
+   [Releases page](https://github.com/lfafa260-netizen/cloudpilot-emuXYZ/releases):
+   `cloudpilot-emu-android-<version>-arm64-v8a.apk` for modern devices, or
+   `cloudpilot-emu-android-<version>-armeabi-v7a.apk` for older 32-bit ones.
+2. Allow installation from unknown sources for your browser/file manager
+   (Android will offer this when you open the APK).
+3. Open the APK to install, then launch **CloudpilotEmu**.
+4. In the setup wizard, pick a device profile and provide your Palm OS ROM.
 
-## ROM files
-
-In order to use the emulator you need to provide a ROM file for the device you
-want to emulate. You can find a collection of ROMs
-[on PalmDB](https://palmdb.net/app/palm-roms-complete).
-
-## Networking support
-
-CloudpilotEmu supports networking by tunneling network connections over a
-custom proxy server via a websocket connection. Please check out the
-[dedicated networking documentation](doc/networking.md) for setting up
-networking with CloudpilotEmu.
+A suitable rePalm ROM can be downloaded from the
+[CloudpilotEmu website](https://cloudpilot-emu.github.io) or from
+[PalmDB](https://palmdb.net/app/palm-roms-complete). For other Palm OS
+versions, please dump the ROM from a device you own.
 
 ## Emulated devices
 
-The following devices are currently emulated:
-
 - Pilot, Palm Pilot
-- Palm III
-- Palm IIIxe, Palm IIIx, Palm IIIe
-- Palm IIIc
-- Palm Vx, Palm V
-- Palm VII, Palm VII EZ, Palm VIIx
-- Palm m500, Palm m505, Palm m515
-- Palm m520 (an unreleased prototype of a highres 5xx)
-- Palm m100, Palm m105, Palm m125, Palm m130
+- Palm III, IIIx, IIIxe, IIIe, IIIc
+- Palm V, Vx
+- Palm VII, VII EZ, VIIx
+- Palm m100, m105, m125, m130
+- Palm m500, m505, m515, m520 (unreleased prototype)
 - Palm i705
-- Tungsten W (silkscreen version)
-- Tungsten E2, E3 (a widescreen version of the E2 created specifically for emulation by
-  Dmitry Grinberg)
-- rePalm paravirualized (a paravirtualized version of PalmOS created by Dmitry Grinberg
-  that offers substantial performance improvements over emulated read hardware)
-- Handera 330, 330c (the lost color version of the 330)
-- Sony PEG-S300, PEG-S320
-- Sony PEG-S500C series
-- Sony PEG-T400 series
-- Sony PEG-N600C series
-- Sony PEG-T600C series
-- Sony PEG-N700C series
-- Sony PEG-T650C series
-- Sony PEG-NR70 series
+- Tungsten W
+- Tungsten E2, E3 (DM-grinberg widescreen E2), and the rePalm paravirtualized
+  platform with selectable resolutions and RAM sizes
+- HandEra 330, 330c
+- Sony PEG-S300, S320, S500C, T400, T600C, T650C, N600C, N700C, NR70
 - Acer S1x
 - Legend P168 (no SD card support)
 
-## Other versions
+## Emulation notes
 
-A preview build of the next version of CloudpilotEmu is available
-[here](https://cloudpilot-emu.github.io/app-preview).
+### Palm OS 4 and earlier (POSE base)
 
-# Notes on emulation of OS4 and earlier
+CloudpilotEmu is derived from the original POSE sources, adapted over years
+of development: 32/64-bit clean, timing close to real hardware, usable full
+16 MB on the m515, working 2bpp grayscale, SD card and Memory Stick
+emulation, rewritten savestates, and MQ11xx video acceleration on CLIÉ
+devices, among many other fixes.
 
-## Relationship to POSE
+### Palm OS 5 (uARM base)
 
-CloudpilotEmu is derived from the original POSE sources. It is not a
-straightforward port, though, as the original code has been adapted and partly
-rewritten to fit well with a browser environment. In addition, it contains
-bug fixes and many new features. In particular:
+OS 5 emulation is based on Dmitry Grinberg's uARM, extended with direct
+m68k execution on the host, accurate timing, audio, savestates, and database
+install/export. OS 5 was designed for ARM CPUs at several hundred MHz;
+modern phones handle most software comfortably, but demanding native ARM
+titles may still vary by device.
 
-- The codebase has been updated to build and run on both 32bit and 64bit
-  little endian systems. Big endian systems should work, but I cannot test
-  this (are there even any relevant big endian systems left?).
-- POSE was built as a tool for debugging and profiling PalmOS applications.
-  Most of this functionality has been removed in CloudpilotEmu.
-- All UI parts and in particular threading were removed from the source.
-- Dispatch and timing have been partly rewritten, timing should now be pretty
-  close to the original device.
-- Adjusting the grayscale in 2bpp mode works.
-- All 16MB of the Palm m515 are usable.
-- A few conditions that can cause interrupt storms have been fixed.
-- Savestate code has been rewritten to work with a fixed buffer without
-  allocations.
-- Event injection works without generating null events.
-- Reminders and alarms trigger propely.
-- Clié devices use full MQ11xx video acceleration.
-- SD card and Memory Stick emulation.
-- A GDB stub for debugging PalmOS and apps written with a suitable toolchain.
+### rePalm paravirtualization
 
-# Notes on OS5 emulation
+The paravirtualized rePalm platform replaces real hardware with a minimal
+host interface and runs roughly 40% faster than an emulated E2, with a
+choice of resolutions and RAM sizes when creating a session.
 
-## Relationship to uARM
+## Known limitations
 
-OS5 emulation is based on Dmitry Grinberg's [uARM](https://github.com/uARM-Palm/uARM).
-emulator. However, CloudpilotEmu is not a straightforward port, but a fork that trails behind
-Dmitry's original sources and adds the following of features:
+- Audio timing follows the emulator refresh rate; sound effects that rapidly
+  modulate the signal may not be reproduced perfectly.
+- On rare occasions, installing files or changing the HotSync name can catch
+  Palm OS at a bad moment and crash the session (this is inherited from
+  upstream; a Palm IIIc with Palm OS 3.5 and the launcher category menu open
+  is the classic trigger).
+- Tungsten W, i705, PEG-T650C, and PEG-NR70 cannot sleep correctly; sleep is
+  disabled for them.
+- On CLIÉ devices, audio goes beyond beeps only where the hardware does; the
+  PEG-NR70's MQ-1168 2D acceleration is not emulated beyond framebuffer
+  support.
+- Formatting an unformatted Memory Stick in a Palm OS 3.x CLIÉ locks up the
+  guest.
+- On OS 5, keyboard input, clipboard, and network integration are limited;
+  changing the HotSync user name is not supported (use MultiUserHack or
+  similar).
+- The emulated Tungsten W does not provide a full 5-way D-pad, even though
+  the device suggests one.
 
-- Optimizations that give a significant performance boost at the expense of RAM and
-  portability.
-- PACE replaced with direct m68k emulation on the host, using the same m68k core as POSE.
-- Accurate timing.
-- Audio emulation.
-- Savestates.
-- Power off (which crashes the emulator) is disabled.
-- Database installation and export.
+## Building from source
 
-## Performance
+### Android app
 
-OS5 was designed to run on ARM CPUs clocked at several 100 MHz. Those chips were
-fast enough to play music, decode video and run demanding games and even
-emulators.
+Requirements: JDK 17, the Android SDK (platform 35), an NDK (27.x works
+well), and CMake 3.22+.
 
-CloudpilotEmu pulls many tricks and optimizations to run OS5 as fast as
-possible, and applications targeting OS4 or earlier will run at comparable
-speeds on OS5, but native OS5 software requires a fast host. Apple Silicon Macs
-and recent iOS devices (iPhone 13 or later) run even demanding ARM apps at
-decent or even faster-than-real speeds, and the same goes for fast x86 desktops,
-but older and slower devices (which includes most Android devices) may struggle.
-Many apps still work fine, but your mileage may vary.
-
-## Paravirtualization
-
-CloudpilotEmu supports a paravirtualized version of rePalm created by Dmitry
-Grinberg. Instead of real hardware, this platform implements a minimal interface
-between host and guest and runs about 40% fastern than an emulated E2.
-
-In addition, rePalm paravirtualized supports a range of resolutions and
-RAM sizes that you can choose from when creating a session.
-
-You can download a suitable ROM from the
-[CloudpilotEmu website](https://cloudpilot-emu.github.io)
-and from [PalmDB](https://palmdb.net/app/palm-roms-complete).
-
-# Native app
-
-## OS4 and earlier
-
-In addition to the web version, CloudpilotEmu can be built as a native app.
-The native version targets developers and does not provide skins or audio
-support. However, it adds a GDB stub that allows for remote debugging via
-GDB. You can find more documentation on debugging with CloudpilotEmu
-[here](doc/debugging.md).
-
-The native app does not come with a GUI, but is controlled with a CLI
-instead. The CLI provides commands for loading and saving images, mounting
-card images, generating traces of m68k code and much more. The CLI supports
-tab completion, and there is a `help` command that provides further
-documentation.
-
-Networking is supported in the native app both natively and via the proxy.
-For proxy support, the app needs to be built against libcurl 8.0.0 or newer,
-and libcurl needs to be configured with websocket support.
-
-The native app can be built and run on MacOS, Linux and on the WSL for
-Windows. Please see below for build instructions. Once built, the app can
-be started from the command line by supplying a session image or a ROM file
-as command line argument. Command line options exist for activating the
-GDN stub, mounting a card on launch and more. Run `cloudpilot-emu --help` in
-order to get an overview of the supported options.
-
-## OS5
-
-The OS5 emulation part of CloudpilotEmu likewise comes with a native app.
-Similar to `cloudpilot-emu`, `cp-uarm` provides a CLI and a set of
-command line options, and help is accessible with `--help` on the commandline
-and `help` in the CLI.
-
-# Reporting issues
-
-Please report issues on the [Github tracker](https://github.com/cloudpilot-emu/cloudpilot-emu/issues).
-
-# Known issues and limitations
-
-- iOS: changing device orientation between portrait and landscape may mess
-  up the layout of the app. This is an iOS bug that can be worked around by
-  rotating the device by 180° in portrait and rotating back.
-- Audio timing is not perfect and processed at the refresh rate of the emulator
-  (usually the same as the screen refresh rate of the host device). Sound
-  effects that rely on quickly modulating the audio signal may not be
-  reproduced correctly.
-- On rare occasions installing files or changing the hotsync name can catch
-  PalmOS on the wrong foot and crash the emulator. In particular, this happens
-  if a file is installed on a virtual Palm IIIc with PalmOS 3.5 while the
-  launcher is active and the category menu is open.
-- Tungsten W, i705, PEG-T650C and PEG-NR70 cannot enter and exit sleep correctly,
-  and the corresponding functionality has been disabled.
-- On Clié devices, audio is not emulated beyond the usual beeps.
-- The MQ-1168 video chip in PEG-NR70 series devices is not emulated beyond
-  framebuffer support, 2D acceleration is not available.
-- Formatting an unformatted memory stick in Clié devices that run PalmOS 3.x
-  locks up PalmOS.
-- On OS5, keyboard input, clipboard and network integration are not
-  currently available.
-- The emulated Tungsten|W does not provide a full 5-way D-pad, even though
-  the skin suggests otherwise.
-- There is no support for changing the hotsync user name on OS5. Please use
-  MultiUserHack or a similar application for that.
-
-# Building
-
-The build is controlled by `src/Makefile`. You can tune the compiler and linker
-options by copying `Makefile.local.example` to `Makefile.local` and editing it.
-
-The following instructions apply to Linux and MacOS.
-
-Please not the parts of the source code for the native build reside in a submodule
-which needs to be checked out and updated together with the main code. This
-can be done with
-
-```
-    $ git clone --recurse-submodules
-    $ git submodule update --recursive
+```bash
+git clone https://github.com/lfafa260-netizen/cloudpilot-emuXYZ.git
+cd cloudpilot-emuXYZ/android
+./gradlew assembleRelease
 ```
 
-## Web app
+The APKs are produced in `app/build/outputs/apk/release/`, split per ABI
+(`arm64-v8a` and `armeabi-v7a`). If the `ANDROID_KEYSTORE_*` /
+`ANDROID_KEY_*` environment variables are set, the release is signed with
+your key; otherwise the debug key is used for local builds. CI release
+builds are driven by pushing a version tag (see
+`.github/workflows/android-release.yaml`).
 
-### Emulator
+### Project layout
 
-The emulator is written in C++ and compiled to Web Assembly using emscripten. In
-order to build the WASM binary you need to install a recent version of the
-emscripten toolchain. CloudpilotEmu currently builds with 4.0.10.
+- `src/` — the original C++ emulator cores (POSE Dragonball, uARM ARM,
+  rePalm support, skins, networking proxy protocol)
+- `android/app/src/main/cpp/` — CMake glue and the JNI bridges
+  (`libcpemu.so`, `libuarm.so`)
+- `android/app/src/main/java/` — the native Kotlin / Jetpack Compose app:
+  session management, emulation screen, settings, networking proxy client
 
-With the SDK properly set up you can build the source via
+The upstream web and desktop builds described in the original project remain
+in this tree (`web/`, `src/Makefile`) for reference; this fork's releases
+ship the Android app only.
 
-```
-    $ make emscripten
-```
+## Reporting issues
 
-### Javascript
+Please open an issue on this repository's
+[issue tracker](https://github.com/lfafa260-netizen/cloudpilot-emuXYZ/issues).
+For bugs in the emulator cores themselves, the upstream project at
+[cloudpilot-emu/cloudpilot-emu](https://github.com/cloudpilot-emu/cloudpilot-emu)
+is the authoritative place — and the friendliest place to say thank you.
 
-The web app is written in Typescript using [Angular](https://angular.io) and
-[Ionic](https://ionicframework.com). In order to build
-you need [NodeJS](https://nodejs.org/en/) and [yarn](https://yarnpkg.com)
-installed. Go to the `web` directory and do
+## Credits
 
-```
-    $ yarn install
-    $ yarn gen-revision
-    $ yarn build
-    $ yarn generate-worker
-```
+- Original CloudpilotEmu (POSE adaptation, web app, device work): **Sven
+  Peter (Cloudpilot)** and contributors
+- OS 5 ARM emulation (uARM) and rePalm: **Dmitry Grinberg**, with Palm OS
+  wisdom throughout
+- SDCTL emulation enabling the full 16 MB of RAM on the m515: taken from
+  [Mu](https://github.com/meepingsnesroms/Mu)
+- Artwork for the original project: Paolo Lazatin
+- Zipfile I/O: the [zip library](https://github.com/kuba--/zip)
+- Protobuf (de)serialization in C++: the [NanoPB](https://github.com/nanopb/nanopb) library
+- FAT support: built on [dosfstools](https://github.com/dosfstools/dosfstools)
+  and [FatFs](http://elm-chan.org/fsw/ff)
+- This Android-native fork, its Compose interface, and its theme system:
+  **Sawyer**
 
-The result will be in the `build-pwa` subdir. The last step generates a service
-worker for offline operation. You can skip it if you don't require offline
-operation, the app will work fine without it.
+### Dependencies of the Android app
 
-Note that you need to build the WASM binary (see above) before building the web
-app.
+- [Jetpack Compose](https://developer.android.com/jetpack/compose) (Material 3)
+- [OkHttp](https://square.github.io/okhttp/) for the networking proxy client
 
-If you want to do development on the frontend, you can launch a live build
-on `http://localhost:4200` by running
-
-```
-    $ yarn start
-```
-
-## Native build
-
-### MacOS / Linux
-
-Building the native version of CloudpilotEmu requires SDL2, sdl2-image and libcurl.
-
-Note that for network support via proxy to actually work, libcurl must be at
-least version 8.0.0 and needs to be built with websocket support, which may or
-not be the case for the libcurl shipped with your system. CloudpilotEmu will
-build and run against any version of libcurl, but the proxy will be disabled.
-On MacOS you can use libcurl from homebrew (which enables websocket support), on
-Ubuntu you currently need to build libcurl yourself for websocket support.
-
-On Ubuntu the following will give you the necessary packages:
-
-```
-    $ apt-get install libreadline-dev libcurl4-openssl-dev libsdl2-image-dev libsdl2-dev
-```
-
-On Fedora
-
-```
-    $ dnf install readline-devel libcurl-devel SDL2_image-devel SDL2-devel
-```
-
-The build is accomplished with
-
-```
-    $ make bin
-```
-
-and you will up with `src/cloudpilot/cloudpilot-emu` and `src/uarm/cp-uarm` binaries.
-
-### Windows
-
-Windows binaries can be cross built with MinGW using the provided dockerfile
-
-```
-    $ docker buildx build --out ./out -f Dockerfile.build-mingw .
-```
-
-This will build binaries for x64 and x64 and place the in the `out` folder. Native builds
-on Windows are also possible, but no build infrastructure is provided.
-
-# Credits
-
-- Artwork for CloudpilotEmu was done by Paolo Lazatin.
-- SDCTL emulation to enable the full 16MB of RAM on the m515 is taken from
-  [Mu](https://github.com/meepingsnesroms/Mu).
-- Zipfile I/O uses the [zip library](https://github.com/kuba--/zip).
-- Protobuf (de)serialization in C++ is done using the awesome
-  [NanoPB](https://github.com/nanopb/nanopb) library.
-- The native build uses [argparse](https://github.com/p-ranav/argparse) and
-  [uri-library](https://github.com/ben-zen/uri-library).
-- Stacktraces in the native
-  build are based on Farooq Melas [gist](https://gist.github.com/fmela/591333).
-- HTTP and Websocket I/O in the native build use
-  [libcurl](https://curl.se/libcurl/c/libcurl-ws.html).
-- FAT support
-  is built on [dosfstools](https://github.com/dosfstools/dosfstools) and
-  [FatFs](http://elm-chan.org/fsw/ff).
-- Parts of the GDB stub are taken from
-  [uARM](https://github.com/uARM-Palm/uARM).
-- Dmitry Grinberg for lots of support and PalmOS wisdom, uARM and rePalm
-
-# LICENSE
+## License
 
 This program is free software: you can redistribute it and/or modify it under
 the terms of the GNU General Public License as published by the Free Software
 Foundation, either version 3 of the License, or (at your option) any later
-version.
+version. See [LICENSE](LICENSE) for the full text.
+
+Palm OS is a trademark of Palm, Inc. This project is not affiliated with or
+endorsed by Palm, Inc. or ACCESS. You will need a Palm OS ROM image to use
+the emulator — please dump it from your own device.

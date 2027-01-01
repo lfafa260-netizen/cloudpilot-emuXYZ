@@ -1,35 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    CloudpilotEmu launcher glyph: a tilted PDA slab with a Graffiti
-    silkscreen strip, drawn in the app's indigo brand colour on white.
+    CloudpilotEmu launcher glyph (super minimalist): a single rounded
+    device frame with the screen knocked out, plus one pill button.
+    Two shapes, nothing else.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- device body -->
+    <!-- device frame with screen window (evenOdd hole) -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M34,14 L74,14 Q80,14 80,20 L80,88 Q80,94 74,94 L34,94 Q28,94 28,88 L28,20 Q28,14 34,14 Z" />
-    <!-- screen -->
-    <path
-        android:fillColor="#12141C"
-        android:pathData="M33,20 L75,20 L75,68 L33,68 Z" />
-    <!-- screen content bars -->
+        android:fillType="evenOdd"
+        android:pathData="M44,24 H64 Q70,24 70,30 V78 Q70,84 64,84 H44 Q38,84 38,78 V30 Q38,24 44,24 Z M47,30 H61 Q65,30 65,34 V58 Q65,62 61,62 H47 Q43,62 43,58 V34 Q43,30 47,30 Z" />
+    <!-- home button pill -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M37,25 L71,25 L71,29 L37,29 Z M37,33 L62,33 L62,37 L37,37 Z M37,41 L71,41 L71,45 L37,45 Z M37,49 L55,49 L55,53 L37,53 Z" />
-    <!-- silkscreen area -->
-    <path
-        android:fillColor="#E8EAF6"
-        android:pathData="M33,71 L75,71 L75,88 L33,88 Z" />
-    <!-- graffiti strokes -->
-    <path
-        android:fillColor="#3D5AFE"
-        android:pathData="M42,80 L50,74 L58,82 L66,74 L66,78 L58,86 L50,78 L42,84 Z" />
-    <!-- hard button -->
-    <path
-        android:fillColor="#3D5AFE"
-        android:pathData="M50,90 L58,90 L58,92 L50,92 Z" />
+        android:pathData="M51,70 H57 Q59,70 59,72 Q59,74 57,74 H51 Q49,74 49,72 Q49,70 51,70 Z" />
 </vector>

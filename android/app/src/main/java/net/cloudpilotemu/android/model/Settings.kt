@@ -37,6 +37,10 @@ class SettingsStore(context: Context) {
     private val _theme = MutableStateFlow(loadTheme())
     val theme: StateFlow<ThemeChoice> = _theme
 
+    /** Id of the selected color theme preset (see ui.theme.THEME_PRESETS). */
+    private val _themePreset = MutableStateFlow(loadThemePreset())
+    val themePreset: StateFlow<String> = _themePreset
+
     private val _orientation = MutableStateFlow(loadOrientation())
     val orientation: StateFlow<OrientationChoice> = _orientation
 
@@ -67,6 +71,11 @@ class SettingsStore(context: Context) {
     fun setTheme(value: ThemeChoice) {
         _theme.value = value
         prefs.edit().putString("theme", value.name).apply()
+    }
+
+    fun setThemePreset(presetId: String) {
+        _themePreset.value = presetId
+        prefs.edit().putString("themePreset", presetId).apply()
     }
 
     fun setOrientation(value: OrientationChoice) {
@@ -114,6 +123,9 @@ class SettingsStore(context: Context) {
         _hapticFeedback.value = value
         prefs.edit().putBoolean("hapticFeedback", value).apply()
     }
+
+    private fun loadThemePreset(): String =
+        prefs.getString("themePreset", "indigo") ?: "indigo"
 
     private fun loadTheme(): ThemeChoice =
         runCatching { ThemeChoice.valueOf(prefs.getString("theme", ThemeChoice.SYSTEM.name)!!) }

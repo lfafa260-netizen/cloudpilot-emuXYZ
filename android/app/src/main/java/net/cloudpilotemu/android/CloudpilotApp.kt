@@ -36,7 +36,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             val viewModel: AppViewModel = viewModel()
             val theme by viewModel.settings.theme.collectAsState()
-            CloudpilotTheme(theme) {
+            val themePreset by viewModel.settings.themePreset.collectAsState()
+            CloudpilotTheme(theme, themePreset) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background) {

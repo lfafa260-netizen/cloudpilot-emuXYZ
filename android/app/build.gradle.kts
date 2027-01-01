@@ -9,8 +9,8 @@ plugins {
 // Version is derived from the environment in CI (APP_VERSION_NAME /
 // APP_VERSION_CODE) and falls back to the values below for local builds.
 // Keep in sync with the version in the repository README / release tag.
-val appVersionName = System.getenv("APP_VERSION_NAME") ?: "2.3.1"
-val appVersionCode = (System.getenv("APP_VERSION_CODE") ?: "20301").toInt()
+val appVersionName = System.getenv("APP_VERSION_NAME") ?: "2.4.0"
+val appVersionCode = (System.getenv("APP_VERSION_CODE") ?: "20400").toInt()
 
 // Release signing: when the keystore env vars are present (CI secrets),
 // the release build is signed with the maintainer key. Without them the

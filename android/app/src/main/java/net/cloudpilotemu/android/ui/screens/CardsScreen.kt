@@ -54,7 +54,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -608,7 +607,6 @@ private fun CardEntryRow(
     }
     // Keep referenced icons warm for tree-shaking friendliness.
     @Suppress("UNUSED_EXPRESSION")
-    val unused: List<ImageVector> = listOf(Icons.Filled.List)
 }
 
 @Composable
