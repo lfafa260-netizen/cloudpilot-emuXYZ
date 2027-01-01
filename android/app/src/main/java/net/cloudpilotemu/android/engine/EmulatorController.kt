@@ -189,6 +189,9 @@ class EmulatorController(
         proxyClient.onDisconnected = {
             scope.launch { handleProxyDisconnect() }
         }
+        // Dragonball PWM audio is rendered from this pump while a
+        // cloudpilot session runs (it no-ops for uARM sessions).
+        startPwmAudioPump()
     }
 
     val isRunningForSession: Boolean

@@ -103,15 +103,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager --licenses <<< y >/dev/null 2>&1 || true
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+          echo "SDK root: $SDK_ROOT"
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
           yes | sdkmanager \
             "platforms;android-35" \
             "build-tools;35.0.0" \
             "cmake;3.22.1" \
             "ndk;27.0.12077973"
-          echo "Installed:"
-          ls "$ANDROID_SDK_ROOT/cmdline-tools" >/dev/null
-          ls "$ANDROID_SDK_ROOT/ndk"
+          echo "Installed SDK components:"
+          ls "$SDK_ROOT/platforms" "$SDK_ROOT/build-tools" "$SDK_ROOT/cmake" "$SDK_ROOT/ndk"
 
       - name: Decode release keystore (optional)
         id: keystore
