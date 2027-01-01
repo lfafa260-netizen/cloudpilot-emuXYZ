@@ -348,10 +348,8 @@ private fun DisplaySurface(
                                 if (palm != null) {
                                     scope.launch { controller.penDown(palm.first, palm.second) }
                                 }
-                                val released = awaitRelease()
-                                if (released) {
-                                    scope.launch { controller.penUp() }
-                                }
+                                awaitRelease()
+                                scope.launch { controller.penUp() }
                             })
                     }
                     .pointerInput(device, frame?.width) {
@@ -391,10 +389,18 @@ private fun DisplaySurface(
                     topLeft = Offset(ox + border * s, oy + border * s),
                     size = androidx.compose.ui.geometry.Size(screenW * s, screenH * s))
                 if (bitmap != null && !powerOff) {
-                    drawImage(
-                        image = bitmap,
-                        topLeft = Offset(ox + border * s, oy + border * s),
-                        dstSize = androidx.compose.ui.geometry.Size(screenW * s, screenH * s))
+                    val dstW = screenW * s
+                    val dstH = screenH * s
+                    val tl = Offset(ox + border * s, oy + border * s)
+                    withTransform(
+                        {
+                            scale(
+                                scaleX = if (bitmap.width > 0) dstW / bitmap.width else 1f,
+                                scaleY = if (bitmap.height > 0) dstH / bitmap.height else 1f,
+                                pivot = tl)
+                        }) {
+                        drawImage(bitmap, tl)
+                    }
                 }
                 // separator line
                 if (separator > 0f) {

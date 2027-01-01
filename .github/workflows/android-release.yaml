@@ -210,8 +210,8 @@ jobs:
           RC=$?
           tail -n 60 /tmp/gradle.log
           if [ $RC -ne 0 ]; then
-            KERR="$(grep -E '^e: ' /tmp/gradle.log | head -n 25 | tr '\n' '|' | cut -c1-2200)"
-            CERR="$(grep -E 'error:|Error:' /tmp/gradle.log | head -n 25 | tr '\n' '|' | cut -c1-2200)"
+            KERR="$(grep -E '^e: ' /tmp/gradle.log | head -n 40 | tr '\n' '|' | cut -c1-6500)"
+            CERR="$(grep -E 'error:|Error:' /tmp/gradle.log | grep -v '^e: ' | head -n 15 | tr '\n' '|' | cut -c1-1500)"
             WHAT="$(grep -A 4 'What went wrong' /tmp/gradle.log | head -n 4 | tr '\n' '|' | cut -c1-700)"
             echo "::error::Gradle failed rc=$RC WHAT: $WHAT KOTLIN_ERRORS: $KERR NATIVE_ERRORS: $CERR"
             exit $RC
