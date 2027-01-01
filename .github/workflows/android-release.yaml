@@ -206,8 +206,14 @@ jobs:
           # Signing is configured in build.gradle.kts from the env vars
           # (ANDROID_KEYSTORE_PATH/-PASSWORD/ALIAS when the CI secrets are
           # set; the debug key otherwise).
-          ./gradlew :app:assembleRelease --stacktrace --no-daemon > /tmp/gradle.log 2>&1
-          RC=$?
+          RC=1
+          for attempt in 1 2; do
+            ./gradlew :app:assembleRelease --stacktrace --no-daemon > /tmp/gradle.log 2>&1
+            RC=$?
+            if [ $RC -eq 0 ]; then break; fi
+            echo "::warning::Gradle attempt $attempt failed rc=$RC; retrying once (transient dependency/network failures are common)"
+            sleep 10
+          done
           tail -n 60 /tmp/gradle.log
           if [ $RC -ne 0 ]; then
             KERR="$(grep -E '^e: ' /tmp/gradle.log | head -n 40 | tr '\n' '|' | cut -c1-6500)"
